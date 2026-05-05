@@ -20,6 +20,7 @@ final class StoreObjetivoRequest extends FormRequest
         return [
             'nombre' => ['required', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string', 'max:500'],
+            'especialidad_id' => ['nullable', 'integer', 'exists:especialidades,id'],
         ];
     }
 }

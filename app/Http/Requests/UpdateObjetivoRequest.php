@@ -20,6 +20,7 @@ final class UpdateObjetivoRequest extends FormRequest
         return [
             'nombre' => ['sometimes', 'required', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string', 'max:500'],
+            'especialidad_id' => ['sometimes', 'nullable', 'integer', 'exists:especialidades,id'],
         ];
     }
 }

@@ -17,6 +17,11 @@ class ObjetivoResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'descripcion' => $this->descripcion,
+            'especialidad_id' => $this->especialidad_id,
+            'especialidad' => $this->whenLoaded('especialidad', fn () => $this->especialidad ? [
+                'id'     => $this->especialidad->id,
+                'nombre' => $this->especialidad->nombre,
+            ] : null),
             'created_at' => optional($this->created_at)->toIso8601String(),
             'updated_at' => optional($this->updated_at)->toIso8601String(),
             'actividades' => ActividadResource::collection($this->whenLoaded('actividades')),

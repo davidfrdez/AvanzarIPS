@@ -18,10 +18,20 @@ use Throwable;
  */
 final class ArbolClinicoService
 {
-    /** @return Collection<int, Objetivo> */
-    public function arbolCompleto(): Collection
+    /**
+     * Devuelve el árbol completo, opcionalmente filtrado por especialidad.
+     *
+     * `$especialidadId = null` → todos los objetivos (uso admin / sin filtro).
+     * `$especialidadId = X`    → objetivos de la especialidad X.
+     *
+     * @return Collection<int, Objetivo>
+     */
+    public function arbolCompleto(?int $especialidadId = null): Collection
     {
-        return Objetivo::with('actividades.respuestas')->orderBy('nombre')->get();
+        return Objetivo::with('especialidad', 'actividades.respuestas')
+            ->when($especialidadId !== null, fn ($q) => $q->where('especialidad_id', $especialidadId))
+            ->orderBy('nombre')
+            ->get();
     }
 
     // ----- OBJETIVO -----
@@ -32,6 +42,7 @@ final class ArbolClinicoService
         return DB::transaction(static fn (): Objetivo => Objetivo::create([
             'nombre' => (string) $data['nombre'],
             'descripcion' => isset($data['descripcion']) ? (string) $data['descripcion'] : null,
+            'especialidad_id' => isset($data['especialidad_id']) ? (int) $data['especialidad_id'] : null,
         ]));
     }
 
@@ -39,10 +50,20 @@ final class ArbolClinicoService
     public function actualizarObjetivo(Objetivo $objetivo, array $data): Objetivo
     {
         return DB::transaction(function () use ($objetivo, $data): Objetivo {
-            $objetivo->update(array_filter([
-                'nombre' => $data['nombre'] ?? null,
+            $campos = array_filter([
+                'nombre'      => $data['nombre'] ?? null,
                 'descripcion' => $data['descripcion'] ?? null,
-            ], static fn ($v): bool => $v !== null));
+            ], static fn ($v): bool => $v !== null);
+
+            // especialidad_id se maneja aparte para permitir setear a null
+            // explícitamente (quitar especialidad → objetivo pasa a "general").
+            if (array_key_exists('especialidad_id', $data)) {
+                $campos['especialidad_id'] = $data['especialidad_id'] !== null
+                    ? (int) $data['especialidad_id']
+                    : null;
+            }
+
+            $objetivo->update($campos);
             return $objetivo->refresh();
         });
     }

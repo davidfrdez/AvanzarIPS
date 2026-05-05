@@ -38,7 +38,9 @@ Referencia: la cadena ya implementada en `Paciente`. Replicar el mismo flujo en 
 
 ---
 
-## 🔴 Sprint 0.5 — Objetivos ligados a Especialidad (REQUERIDO por Frontend)
+## ✅ Sprint 0.5 — Objetivos ligados a Especialidad (COMPLETADO)
+
+> Implementado y verificado el 2026-05-05. **8/8 tests ✓** en `tests/Feature/ObjetivoEspecialidadTest.php`. Spec completa abajo como referencia para el frontend.
 
 > Estas tareas las requiere el frontend para que el médico solo vea los objetivos de su especialidad al registrar una terapia. El frontend ya está implementado y espera exactamente esta interfaz del API.
 
@@ -338,6 +340,9 @@ Antes de exponer a internet con datos reales de pacientes.
 
 ## Histórico de sprints completados
 
+- **Mayo 2026 (sprint 0.5):**
+  - **Objetivos ligados a Especialidad** — migración `especialidad_id` en `objetivos`, modelo + relación, `ObjetivoResource` expone `especialidad_id` y objeto anidado, `ArbolClinicoService::arbolCompleto(?int $especialidadId)`, `GET /api/objetivos?especialidad_id=` filtra, validación en Store/UpdateObjetivoRequest. 8/8 tests ✓.
+  - Rol **SuperAdmin** con bypass total (modo pruebas/demo) + `GET /api/auth/me` + flag `es_super_rol` en UserResource.
 - **Mayo 2026 (sprint 0):**
   - Alta clínica, balance de horas, registro retroactivo, bloqueo franja horaria, `DELETE` → desactivar.
   - Rol Recepcionista + filtros de terapias (`?mine=true`, `?paciente_id=`).

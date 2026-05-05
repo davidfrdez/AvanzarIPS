@@ -10,6 +10,7 @@ use App\Http\Resources\ObjetivoResource;
 use App\Models\Objetivo;
 use App\Services\ArbolClinicoService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use RuntimeException;
 
@@ -20,10 +21,21 @@ class ObjetivoController extends Controller
     ) {
     }
 
-    public function index(): AnonymousResourceCollection
+    /**
+     * Listar objetivos.
+     *
+     * Query params:
+     *   ?especialidad_id=N → solo objetivos de esa especialidad.
+     *                        Sin el parámetro devuelve todos (uso admin).
+     */
+    public function index(Request $request): AnonymousResourceCollection
     {
+        $especialidadId = $request->query('especialidad_id') !== null
+            ? (int) $request->query('especialidad_id')
+            : null;
+
         return ObjetivoResource::collection(
-            $this->arbol->arbolCompleto()
+            $this->arbol->arbolCompleto($especialidadId)
         );
     }
 
