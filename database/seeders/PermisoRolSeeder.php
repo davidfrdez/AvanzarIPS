@@ -58,7 +58,9 @@ class PermisoRolSeeder extends Seeder
             // Recepcionista: gestiona pacientes y agenda. NO terapias clinicas,
             // NO usuarios/roles, NO auditoria, NO objetivos clinicos.
             'Recepcionista' => [
+                'agenda.crear',
                 'agenda.ver',
+                'pacientes.buscar',
                 'pacientes.buscar',
                 'pacientes.crear',
                 'pacientes.gestionar',

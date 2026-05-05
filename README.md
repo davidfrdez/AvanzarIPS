@@ -452,9 +452,46 @@ Descarga `plantilla_usuarios.xlsx` con columnas: `nombre`, `correo`, `rol_id`, `
 
 | Método | Ruta | Auth | Descripción |
 |--------|------|------|-------------|
-| `GET`  | `/api/citas`        | 🔒 | Listado con filtros opcionales: `paciente_id`, `medico_id`, `desde`, `hasta`. |
+| `GET`  | `/api/citas`        | 🔒 | Listado con filtros opcionales: `mine`, `paciente_id`, `medico_id`, `desde`, `hasta`. |
 | `POST` | `/api/citas`        | 🔒 | Crea una cita. Valida que el profesional **no tenga** otra cita en el mismo `programada_para` (responde 422 si hay colisión). |
 | `POST` | `/api/citas/batch`  | 🔒 | Agenda **varias terapias/citas** del mismo paciente en un solo request. |
+
+### 📆 Calendario del médico — `GET /api/citas?mine=true`
+
+Para que el médico autenticado vea sus propias citas (calendario personal):
+
+| Query param | Descripción |
+|-------------|-------------|
+| `?mine=true` | Filtra por el médico autenticado (atajo, no requiere conocer el `id`). Si está presente ignora `medico_id`. |
+| `?desde=YYYY-MM-DD` | Desde esta fecha (>=). |
+| `?hasta=YYYY-MM-DD` | Hasta esta fecha (<=). |
+| `?medico_id=N` | Filtro explícito (uso admin/coordinador). |
+| `?paciente_id=N` | Citas de un paciente. |
+
+Ejemplo — calendario del mes en curso:
+
+```bash
+curl "http://127.0.0.1:8000/api/citas?mine=true&desde=2026-05-01&hasta=2026-05-31" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**Respuesta:** cada cita trae `paciente`, `medico` y `especialidad` anidados — listo para renderizar en FullCalendar/etc sin requests extra. El bloque `meta` incluye el `medico_id` resuelto, el rango y el conteo.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "programada_para": "2026-05-10T09:00:00.000000Z",
+      "paciente":     { "id": 5, "nombres": "Juan", "apellidos": "Pérez", "cedula": "..." },
+      "medico":       { "id": 2, "nombre": "Médico A" },
+      "especialidad": { "id": 1, "nombre": "Fisioterapia" }
+    }
+  ],
+  "meta": { "count": 1, "mine": true, "medico_id": 2, "desde": "2026-05-01", "hasta": "2026-05-31" }
+}
+```
 
 **Body `POST /api/citas`:**
 ```json

@@ -14,17 +14,34 @@ class CitaController extends Controller
 {
     public function __construct(protected CitaService $citaService) {}
 
+    /**
+     * Listar citas con filtros opcionales (uso típico: calendario).
+     *
+     * Query params:
+     *   ?mine=true          → atajo: filtra por el médico autenticado.
+     *                         Si está presente, ignora `medico_id` del query.
+     *   ?medico_id=N        → filtra por ID de médico específico.
+     *   ?paciente_id=N      → filtra por paciente.
+     *   ?desde=YYYY-MM-DD   → desde esta fecha (>=).
+     *   ?hasta=YYYY-MM-DD   → hasta esta fecha (<=).
+     *
+     * El response incluye paciente, medico y especialidad anidados —
+     * suficiente para renderizar tarjetas de calendario sin requests extra.
+     */
     public function index(Request $request): JsonResponse
     {
         $query = Cita::with(['paciente', 'medico', 'especialidad'])
-            ->orderBy('programada_para', 'desc');
+            ->orderBy('programada_para', 'asc');
+
+        // Atajo "mis citas" para el calendario del médico autenticado.
+        if ($request->boolean('mine') && $request->user()) {
+            $query->where('medico_id', $request->user()->id);
+        } elseif ($medicoId = $request->query('medico_id')) {
+            $query->where('medico_id', (int) $medicoId);
+        }
 
         if ($pacienteId = $request->query('paciente_id')) {
             $query->where('paciente_id', (int) $pacienteId);
-        }
-
-        if ($medicoId = $request->query('medico_id')) {
-            $query->where('medico_id', (int) $medicoId);
         }
 
         if ($desde = $request->query('desde')) {
@@ -35,9 +52,20 @@ class CitaController extends Controller
             $query->where('programada_para', '<=', $hasta);
         }
 
+        $citas = $query->get();
+
         return response()->json([
             'status' => 'success',
-            'data' => $query->get(),
+            'data'   => $citas,
+            'meta'   => [
+                'count'      => $citas->count(),
+                'mine'       => $request->boolean('mine'),
+                'medico_id'  => $request->boolean('mine') && $request->user()
+                    ? $request->user()->id
+                    : ($request->query('medico_id') ? (int) $request->query('medico_id') : null),
+                'desde'      => $request->query('desde'),
+                'hasta'      => $request->query('hasta'),
+            ],
         ]);
     }
 
