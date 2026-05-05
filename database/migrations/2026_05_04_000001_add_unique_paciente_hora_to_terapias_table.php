@@ -25,9 +25,12 @@ return new class extends Migration
         }
 
         Schema::table('terapias', function (Blueprint $table): void {
-            // Columna virtual que trunca fecha_hora a la hora en punto (YYYY-MM-DD HH)
+            // Columna virtual que trunca fecha_hora a la hora en punto (YYYY-MM-DD HH).
+            // Se evita DATE_FORMAT porque MySQL lo trata como no-determinista
+            // (depende de lc_time_names) y lo rechaza en columnas generadas
+            // en algunos entornos (ej. Hostinger). YEAR/MONTH/DAY/HOUR sí lo son.
             $table->string('fecha_hora_franja', 14)
-                ->virtualAs("DATE_FORMAT(fecha_hora, '%Y-%m-%d %H')")
+                ->virtualAs("CONCAT(YEAR(fecha_hora), '-', LPAD(MONTH(fecha_hora), 2, '0'), '-', LPAD(DAY(fecha_hora), 2, '0'), ' ', LPAD(HOUR(fecha_hora), 2, '0'))")
                 ->nullable()
                 ->after('fecha_hora');
 
