@@ -16,6 +16,7 @@ class UsuariosSeeder extends Seeder
     {
         $rolAdmin = Rol::where('nombre', 'Administrador')->first();
         $rolMedico = Rol::where('nombre', 'Medico')->first();
+        $rolRecepcionista = Rol::where('nombre', 'Recepcionista')->first();
 
         $espSinEspecificar = Especialidad::query()->orderBy('id')->first();
         $espFisioterapia = Especialidad::where('nombre', 'LIKE', '%Fisio%')->first() ?? $espSinEspecificar;
@@ -61,6 +62,19 @@ class UsuariosSeeder extends Seeder
                     'rol_id' => $rolMedico->id,
                     'especialidad_id' => $espFisioterapia?->id,
                     'password' => Hash::make('admin1234'),
+                    'esta_activo' => true,
+                ]
+            );
+        }
+
+        if ($rolRecepcionista) {
+            User::updateOrCreate(
+                ['correo' => 'recepcion@avanzar.test'],
+                [
+                    'nombre' => 'Recepcion Demo',
+                    'rol_id' => $rolRecepcionista->id,
+                    'especialidad_id' => $espSinEspecificar?->id,
+                    'password' => Hash::make('recepcion1234'),
                     'esta_activo' => true,
                 ]
             );

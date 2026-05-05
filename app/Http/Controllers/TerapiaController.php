@@ -14,10 +14,36 @@ use Illuminate\Support\Facades\DB;
 
 class TerapiaController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $terapias = Terapia::with(['paciente', 'profesional', 'objetivo', 'resultados'])->get();
-        return response()->json(['status' => 'success', 'data' => $terapias]);
+        // Filtros opcionales: ?paciente_id=X (todas las terapias del paciente),
+        // ?mine=true (solo las del profesional autenticado), ?especialidad_id=X.
+        // Sin filtros, devuelve el listado completo (uso administrativo).
+        $query = Terapia::with(['paciente', 'profesional', 'objetivo', 'resultados']);
+
+        if ($pid = $request->integer('paciente_id')) {
+            $query->where('paciente_id', $pid);
+        }
+
+        if ($request->boolean('mine') && $request->user()) {
+            $query->where('profesional_id', $request->user()->id);
+        }
+
+        if ($eid = $request->integer('especialidad_id')) {
+            $query->where('especialidad_id', $eid);
+        }
+
+        $terapias = $query->orderByDesc('fecha_hora')->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $terapias,
+            'meta'   => [
+                'count'       => $terapias->count(),
+                'paciente_id' => $pid ?: null,
+                'mine'        => $request->boolean('mine'),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse

@@ -41,13 +41,22 @@ class PermisoRolSeeder extends Seeder
                 'datos.exportar'
             ],
             'Medico' => [
-                'agenda.ver', 
-                'pacientes.buscar', 
-                'pacientes.crear', 
-                'terapias.registrar', 
-                'terapias.firmar', 
+                'agenda.ver',
+                'pacientes.buscar',
+                'pacientes.crear',
+                'terapias.registrar',
+                'terapias.firmar',
                 'terapias.notas_libres'
-            ]
+            ],
+            // Recepcionista: gestiona pacientes y agenda. NO terapias clinicas,
+            // NO usuarios/roles, NO auditoria, NO objetivos clinicos.
+            'Recepcionista' => [
+                'agenda.ver',
+                'pacientes.buscar',
+                'pacientes.crear',
+                'pacientes.gestionar',
+                'pacientes.carga_masiva',
+            ],
         ];
 
         $pivoteData = [];
