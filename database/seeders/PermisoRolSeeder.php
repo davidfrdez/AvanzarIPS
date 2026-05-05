@@ -20,8 +20,15 @@ class PermisoRolSeeder extends Seeder
 
         // 2. Obtener los IDs de los permisos que ya insertaste (usando 'vista' en lugar de 'slug')
         $permisos = DB::table('permisos')->pluck('id', 'vista');
+
+        // SuperAdmin recibe TODOS los permisos del sistema dinámicamente.
+        // Si en el futuro se agregan permisos nuevos al PermisosSeeder, el SuperAdmin
+        // los hereda automáticamente al re-correr este seeder.
+        $todosLosPermisos = $permisos->keys()->all();
+
         // 3. Mapeo exacto de Vistas por Rol basado en el documento SRS y el PermisosSeeder
         $mapeoRolesPermisos = [
+            'SuperAdmin' => $todosLosPermisos,
             'Administrador' => [
                 'usuarios.ver', 
                 'usuarios.crear', 
