@@ -38,6 +38,117 @@ Referencia: la cadena ya implementada en `Paciente`. Replicar el mismo flujo en 
 
 ---
 
+## 🔴 Sprint 0.5 — Objetivos ligados a Especialidad (REQUERIDO por Frontend)
+
+> Estas tareas las requiere el frontend para que el médico solo vea los objetivos de su especialidad al registrar una terapia. El frontend ya está implementado y espera exactamente esta interfaz del API.
+
+### S0.5-A — Migración: columna `especialidad_id` en `objetivos`
+
+- **Archivo nuevo:** `database/migrations/2026_05_05_000001_add_especialidad_id_to_objetivos_table.php`
+- **Acción:** agregar columna FK nullable `especialidad_id` referenciando `especialidades.id` con `nullOnDelete()`.
+- **Código exacto:**
+  ```php
+  Schema::table('objetivos', function (Blueprint $table): void {
+      $table->foreignId('especialidad_id')
+          ->nullable()
+          ->after('descripcion')
+          ->constrained('especialidades')
+          ->nullOnDelete();
+  });
+  ```
+- **Semántica:** `especialidad_id = null` significa "objetivo general, visible para todos". Con valor = solo lo ven los médicos de esa especialidad.
+- **Ejecutar:** `php artisan migrate` después de crear el archivo.
+
+### S0.5-B — Modelo `Objetivo`
+
+- **Archivo:** `app/Models/Objetivo.php`
+- **Acciones:**
+  1. Agregar `'especialidad_id'` al array `$fillable`.
+  2. Agregar relación:
+     ```php
+     use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+     public function especialidad(): BelongsTo
+     {
+         return $this->belongsTo(Especialidad::class);
+     }
+     ```
+
+### S0.5-C — `ObjetivoResource`: exponer especialidad en la respuesta
+
+- **Archivo:** `app/Http/Resources/ObjetivoResource.php`
+- **Agregar** en `toArray()`:
+  ```php
+  'especialidad_id' => $this->especialidad_id,
+  'especialidad'    => $this->whenLoaded('especialidad', fn () => [
+      'id'     => $this->especialidad->id,
+      'nombre' => $this->especialidad->nombre,
+  ]),
+  ```
+
+### S0.5-D — `ArbolClinicoService`: filtrado por especialidad
+
+- **Archivo:** `app/Services/ArbolClinicoService.php`
+- **Cambio 1 — `arbolCompleto()`:** aceptar `?int $especialidadId = null` y filtrar:
+  ```php
+  public function arbolCompleto(?int $especialidadId = null): Collection
+  {
+      return Objetivo::with('especialidad', 'actividades.respuestas')
+          ->when($especialidadId !== null, fn ($q) => $q->where('especialidad_id', $especialidadId))
+          ->orderBy('nombre')
+          ->get();
+  }
+  ```
+- **Cambio 2 — `crearObjetivo()`:** guardar `especialidad_id`:
+  ```php
+  'especialidad_id' => isset($data['especialidad_id']) ? (int) $data['especialidad_id'] : null,
+  ```
+- **Cambio 3 — `actualizarObjetivo()`:** permitir actualizar `especialidad_id` (incluyendo a `null` para quitar especialidad):
+  ```php
+  if (array_key_exists('especialidad_id', $data)) {
+      $campos['especialidad_id'] = $data['especialidad_id'] !== null
+          ? (int) $data['especialidad_id']
+          : null;
+  }
+  ```
+
+### S0.5-E — `ObjetivoController`: aceptar `?especialidad_id` como query param
+
+- **Archivo:** `app/Http/Controllers/ObjetivoController.php`
+- **Agregar import:** `use Illuminate\Http\Request;`
+- **Cambiar firma de `index()`:**
+  ```php
+  public function index(Request $request): AnonymousResourceCollection
+  {
+      $especialidadId = $request->query('especialidad_id')
+          ? (int) $request->query('especialidad_id')
+          : null;
+
+      return ObjetivoResource::collection(
+          $this->arbol->arbolCompleto($especialidadId)
+      );
+  }
+  ```
+- **Resultado:** `GET /api/objetivos?especialidad_id=3` devuelve solo los objetivos de la especialidad 3.
+
+### S0.5-F — Validación en `StoreObjetivoRequest` y `UpdateObjetivoRequest`
+
+- **Archivos:** `app/Http/Requests/StoreObjetivoRequest.php` y `UpdateObjetivoRequest.php`
+- **Agregar a `rules()`** en ambos:
+  ```php
+  'especialidad_id' => ['nullable', 'integer', 'exists:especialidades,id'],
+  ```
+
+### Verificación end-to-end
+
+1. `GET /api/objetivos` → devuelve todos (sin filtro, para admin).
+2. `GET /api/objetivos?especialidad_id=2` → solo objetivos de especialidad 2.
+3. `POST /api/objetivos` con `{ "nombre": "Marcha", "especialidad_id": 2 }` → crea el objetivo vinculado.
+4. `GET /api/objetivos?especialidad_id=99` → array vacío (sin error).
+5. Médico con `especialidad_id=2` abre el modal de terapia → solo ve objetivos de Fisioterapia.
+
+---
+
 ## 🔴 Sprint 1 — Pre-demo presencial (BLOQUEANTE)
 
 Lo mínimo que debe estar listo antes de la reunión con Andrés y los médicos.
