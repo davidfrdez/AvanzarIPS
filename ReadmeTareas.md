@@ -23,20 +23,7 @@ Referencia: la cadena ya implementada en `Paciente`. Replicar el mismo flujo en 
 
 ## Estado actual (mayo 2026)
 
-### ✅ Implementado en los últimos sprints
-
-- **Alta clínica de pacientes** — columna `esta_activo`, `PUT /pacientes/{id}/alta`, `PUT /pacientes/{id}/reactivar`, filtro `?estado=activos|inactivos|todos`. `DELETE` ahora desactiva (no borra).
-- **Cupo mensual de terapias** — `GET /pacientes/{id}/balance-horas?mes=YYYY-MM`. `POST /terapias` rechaza con 422 si `terapias_mes >= citas_mes`.
-- **Registro retroactivo** — `fecha_hora` opcional en `POST /terapias`. Si es anterior a hoy → requiere permiso `terapias.retroactivo` (sino 403).
-- **Bloqueo por franja horaria** — un paciente no puede tener dos terapias en la misma hora HH:00–HH:59. Índice único (`fecha_hora_franja`) con `CONCAT` determinista (compatible con Hostinger).
-- **Carga masiva de pacientes** vía Excel (M9 cerrado).
-- **CRUD de Especialidades + citas batch** (formato F-GDG-020).
-- **Rate limit en login** (C10).
-- **Rol Recepcionista** con permisos limitados (`agenda.ver`, `pacientes.{buscar,crear,gestionar,carga_masiva}`). Usuario seed `recepcion@avanzar.test / recepcion1234`.
-- **Filtros en `GET /terapias`** — `?paciente_id=`, `?mine=true` (solo del profesional autenticado), `?especialidad_id=`. Ordenadas por `fecha_hora` desc.
-- **`AuditoriaController@index`** ahora exige permiso `auditoria.ver` (antes cualquier autenticado leía logs).
-- **Seeders demo** — `DemoMedicosSeeder` (10 médicos: `medico01..10@avanzar.test / demo1234`) y `DemoPacientesSeeder` (100 pacientes, cédulas `9000000001..100`). Idempotentes, opt-in.
-- **Smoke test** — `tests/integration_runner.php` recorre 60 endpoints HTTP. 60/60 OK.
+> Lo ya entregado se consolida en **Histórico de sprints completados** al final del documento. Esta sección solo enumera lo que sigue abierto.
 
 ### 🟡 Parcialmente implementado
 
