@@ -28,15 +28,21 @@ Referencia: la cadena ya implementada en `Paciente`. Replicar el mismo flujo en 
 - **Alta clínica de pacientes** — columna `esta_activo`, `PUT /pacientes/{id}/alta`, `PUT /pacientes/{id}/reactivar`, filtro `?estado=activos|inactivos|todos`. `DELETE` ahora desactiva (no borra).
 - **Cupo mensual de terapias** — `GET /pacientes/{id}/balance-horas?mes=YYYY-MM`. `POST /terapias` rechaza con 422 si `terapias_mes >= citas_mes`.
 - **Registro retroactivo** — `fecha_hora` opcional en `POST /terapias`. Si es anterior a hoy → requiere permiso `terapias.retroactivo` (sino 403).
-- **Bloqueo por franja horaria** — un paciente no puede tener dos terapias en la misma hora HH:00–HH:59. Índice único (`fecha_hora_franja`) como segunda línea de defensa.
+- **Bloqueo por franja horaria** — un paciente no puede tener dos terapias en la misma hora HH:00–HH:59. Índice único (`fecha_hora_franja`) con `CONCAT` determinista (compatible con Hostinger).
 - **Carga masiva de pacientes** vía Excel (M9 cerrado).
 - **CRUD de Especialidades + citas batch** (formato F-GDG-020).
 - **Rate limit en login** (C10).
+- **Rol Recepcionista** con permisos limitados (`agenda.ver`, `pacientes.{buscar,crear,gestionar,carga_masiva}`). Usuario seed `recepcion@avanzar.test / recepcion1234`.
+- **Filtros en `GET /terapias`** — `?paciente_id=`, `?mine=true` (solo del profesional autenticado), `?especialidad_id=`. Ordenadas por `fecha_hora` desc.
+- **`AuditoriaController@index`** ahora exige permiso `auditoria.ver` (antes cualquier autenticado leía logs).
+- **Seeders demo** — `DemoMedicosSeeder` (10 médicos: `medico01..10@avanzar.test / demo1234`) y `DemoPacientesSeeder` (100 pacientes, cédulas `9000000001..100`). Idempotentes, opt-in.
+- **Smoke test** — `tests/integration_runner.php` recorre 60 endpoints HTTP. 60/60 OK.
 
 ### 🟡 Parcialmente implementado
 
-- **RBAC** — los slugs existen y `User::tienePermiso()` funciona, pero el rol `Médico` no está restringido server-side a sus pacientes. Hoy puede crear citas/terapias para cualquier paciente vía Postman. → S1.2.
+- **RBAC del Médico** — `GET /terapias?mine=true` ya existe (opt-in). Pero **falta enforcement obligatorio**: `StoreCitaRequest@authorize()` y `GET /pacientes` siguen permitiendo a un médico crear/ver pacientes ajenos. → S1.2.
 - **Descarga ZIP** — solo cliente-side en frontend (tope FE de 20). Falta endpoint server-side. → S1.3.
+- **Roles** — `Administrador`, `Medico`, `Coordinador`, `Recepcionista` ya están en seeder. Falta `Auditor` (read-only sobre auditoría) si se confirma con cliente.
 - **Auditoría** — trait aplicado a `Paciente`, `User`, `Cita`, `Terapia`. Falta en `ConsentimientoLegal`, `HistoriaClinicaIngreso`, `OrdenMedica`, `ConsultaEspecialista`, `EscalaWeefim`, `ResultadoTerapia`. Falta capturar IP/User-Agent.
 
 ### ❌ Pendiente — ver sprints siguientes
@@ -47,38 +53,37 @@ Referencia: la cadena ya implementada en `Paciente`. Replicar el mismo flujo en 
 
 Lo mínimo que debe estar listo antes de la reunión con Andrés y los médicos.
 
-### S1.1 — Seeders oficiales de roles (CL-5 + CL-6)
+### S1.1 — Completar matriz de roles (Coordinador + Auditor)
 
-- **Por qué:** la transcripción del cliente exige roles `Recepción` y `Coordinador/Supervisor`. Hoy `UsersManagement` deduce el rol por `rol_id===1?ADMIN:rol_id===2?MÉDICO:RECEPCIÓN`. Frágil — cualquier seeder que cambie ids rompe el frontend.
-- **Archivos:** `database/seeders/RolesSeeder.php`, `PermisosSeeder.php`, `PermisoRolSeeder.php`.
+- **Estado:** `Administrador`, `Medico`, `Coordinador`, `Recepcionista` ya están en `RolesSeeder`. **Falta** rol `Auditor` y revisar si Coordinador tiene los permisos correctos según la transcripción.
+- **Archivos:** `database/seeders/RolesSeeder.php`, `PermisoRolSeeder.php`, `PermisosSeeder.php`.
 - **Acción:**
-  1. Roles canónicos finales: `Administrador`, `Coordinador`, `Médico`, `Terapeuta`, `Recepción`, `Auditor`.
-  2. Matriz de permisos:
-     - **Recepción:** `pacientes.crear`, `pacientes.buscar`, `pacientes.editar_admin`, `agenda.crear`, `agenda.ver`, `usuarios.ver`. **No** clínicos (`terapias.*`, `consultas.*`).
-     - **Coordinador:** `dashboards.ver`, `historial.ver`, `datos.exportar`, `reportes.generar-zip`, `reportes.estado_mensual`, `auditoria.ver`, `terapias.exceder_cupo`.
-     - **Médico:** `agenda.ver`, `agenda.crear` (solo sus pacientes), `terapias.registrar`, `terapias.firmar`, `historial.ver` (sus pacientes).
-     - **Terapeuta:** subset del Médico, sin `terapias.firmar` (pendiente confirmar con cliente).
-     - **Auditor:** `auditoria.ver`, `historial.ver` (read-only, sin escritura).
-  3. Seeder idempotente — `php artisan db:seed --class=RolesSeeder` debe correr múltiples veces sin duplicar (`firstOrCreate` por slug).
-  4. Documentar matriz en `docs/RBAC_MATRIX.md`.
-- **Verificación:** login con cada rol → menú filtra correctamente. Recepción no ve `/api/terapias`. Coordinador no puede crear pacientes.
+  1. Añadir rol `Auditor` al `RolesSeeder` (read-only sobre auditoría e historial).
+  2. Verificar/ajustar permisos de **Coordinador**: `dashboards.ver`, `historial.ver`, `datos.exportar`, `reportes.generar-zip`, `reportes.estado_mensual` (cuando exista), `auditoria.ver`, `terapias.exceder_cupo` (cuando exista).
+  3. Permisos de **Auditor**: `auditoria.ver`, `historial.ver` (read-only, sin write).
+  4. Confirmar con cliente si quiere distinción entre `Medico` y `Terapeuta` o se queda con `Medico`.
+  5. Documentar matriz en `docs/RBAC_MATRIX.md` para que el frontend la consuma.
+- **Verificación:** login con cada rol → menú y endpoints filtran correctamente.
 
-### S1.2 — RBAC server-side: Médico solo ve/agenda sus pacientes (CL-9b)
+### S1.2 — RBAC server-side OBLIGATORIO para Médico (CL-9b)
 
-- **Por qué:** el filtro vive solo en frontend. Un médico técnicamente avispado puede llamar `POST /citas` con cualquier `paciente_id` desde Postman y pasaría.
-- **Archivos:** `StoreCitaRequest.php`, futuro `StoreTerapiaRequest.php`, `PacienteController.php`, `CitaController.php`, `app/Policies/PacientePolicy.php` (nuevo).
+- **Estado:** `GET /terapias?mine=true` ya existe pero es opt-in. Un médico que llame `GET /terapias` sin parámetro o `POST /citas` con paciente ajeno **sigue pudiéndolo hacer** desde Postman.
+- **Por qué:** el filtro de pacientes en el frontend solo es UX; sin enforcement server-side cualquier médico puede crear citas/terapias para pacientes ajenos.
+- **Archivos:** `StoreCitaRequest.php`, futuro `StoreTerapiaRequest.php`, `PacienteController.php`, `CitaController.php`, `TerapiaController.php`, `app/Policies/PacientePolicy.php` (nuevo).
 - **Acción:**
-  1. **`StoreCitaRequest@authorize()`**: si `auth()->user()->rol === 'Médico'`, validar que existe ≥1 cita previa entre `paciente_id` (payload) y `medico_id` = `auth()->id()`. Si no → `false` → 403.
-  2. **`StoreTerapiaRequest@authorize()`** (cuando se cree A1): mismo check.
-  3. **`GET /pacientes`**: si rol = Médico, filtrar a `whereHas('citas', fn($q) => $q->where('medico_id', auth()->id()))`.
-  4. **`GET /citas`**: si rol = Médico, ignorar `medico_id` del query y forzar `auth()->id()`.
-  5. **`PacientePolicy@view`**: Admin/Coordinador/Recepción → `true`. Médico → `Paciente::whereHas('citas', fn($q) => $q->where('medico_id', $user->id))->where('id', $paciente->id)->exists()`.
-  6. Registrar policy en `AuthServiceProvider`.
-- **Verificación (4 tests):**
-  - Médico ve sus pacientes en `GET /pacientes`.
-  - Médico recibe 403 al hacer `GET /pacientes/{id_ajeno}`.
-  - Médico recibe 403 al hacer `POST /citas` con paciente sin cita previa.
-  - Recepción/Admin ven todos.
+  1. **`StoreCitaRequest@authorize()`**: si rol = Médico, validar que existe ≥1 cita previa entre `paciente_id` (payload) y `medico_id` = `auth()->id()`. Si no → `false` → 403. Excepción: la primera cita la crea Recepción/Admin.
+  2. **`StoreTerapiaRequest@authorize()`** (cuando se cree con A1): mismo check sobre paciente.
+  3. **`GET /pacientes`** — si rol = Médico, **forzar** filtro `whereHas('citas', fn($q) => $q->where('medico_id', auth()->id()))`. No depender del query param.
+  4. **`GET /citas`** — si rol = Médico, **forzar** `medico_id = auth()->id()` (ignorar el del query).
+  5. **`GET /terapias`** — si rol = Médico, **forzar** `?mine=true` por defecto (hoy es opt-in).
+  6. **`PacientePolicy@view`**: Admin/Coordinador/Recepcionista/Auditor → `true`. Médico → solo si tiene cita previa.
+  7. Registrar policy en `AuthServiceProvider`.
+- **Verificación (5 tests):**
+  - Médico A ve solo sus pacientes en `GET /pacientes` (no los de B).
+  - Médico A recibe 403 al `GET /pacientes/{id_de_B}`.
+  - Médico A recibe 403 al `POST /citas` con paciente sin cita previa.
+  - Médico A recibe 403 al `POST /terapias` con paciente ajeno.
+  - Recepcionista/Admin/Coordinador siguen viendo a todos.
 
 ### S1.3 — Endpoint server-side de descarga ZIP (M10 con tope)
 
@@ -229,6 +234,12 @@ Antes de exponer a internet con datos reales de pacientes.
 
 ## Histórico de sprints completados
 
-- **Mayo 2026 (sprint 0):** alta clínica, balance de horas, registro retroactivo, bloqueo franja horaria, DELETE → desactivar.
+- **Mayo 2026 (sprint 0):**
+  - Alta clínica, balance de horas, registro retroactivo, bloqueo franja horaria, `DELETE` → desactivar.
+  - Rol Recepcionista + filtros de terapias (`?mine=true`, `?paciente_id=`).
+  - `AuditoriaController` con permiso obligatorio.
+  - Seeders demo de médicos (10) y pacientes (100).
+  - Smoke test de 60 endpoints.
+  - Fix migración `fecha_hora_franja` con `CONCAT` determinista (Hostinger).
 - **Abril 2026:** carga masiva pacientes vía Excel (M9), CRUD Especialidades, citas batch.
 - **Marzo 2026:** rate limit login (C10), password reset con código, base inicial del API.
