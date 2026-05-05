@@ -94,21 +94,25 @@ final class UserService
         return User::query()->with(['rol', 'especialidad'])->orderBy('nombre')->get();
     }
 
-    /** @return Collection<int, User> */
+    /**
+     * Devuelve solo los usuarios cuyo rol es exactamente "Medico" y que
+     * estén activos. Antes la query era laxa (LIKE %medic%, OR con
+     * especialidad_id) y traía recepcionistas con especialidad asignada,
+     * super-roles, etc. — el frontend lo reportó.
+     *
+     * Si en el futuro el cliente agrega "Especialista" o "Terapeuta" como
+     * roles distintos, ampliar el array `$rolesClinicos` aquí.
+     *
+     * @return Collection<int, User>
+     */
     public function getMedicos(): Collection
     {
+        $rolesClinicos = ['Medico'];
+
         return User::query()
             ->with(['rol', 'especialidad'])
             ->where('esta_activo', true)
-            ->where(function ($q): void {
-                $q->whereNotNull('especialidad_id')
-                  ->orWhereHas('rol', static function ($r): void {
-                      $r->where('nombre', 'LIKE', '%médic%')
-                        ->orWhere('nombre', 'LIKE', '%medic%')
-                        ->orWhere('nombre', 'LIKE', '%especialista%')
-                        ->orWhere('nombre', 'LIKE', '%profesional%');
-                  });
-            })
+            ->whereHas('rol', static fn ($r) => $r->whereIn('nombre', $rolesClinicos))
             ->orderBy('nombre')
             ->get();
     }
