@@ -69,8 +69,10 @@ class User extends Authenticatable
             return false;
         }
 
-        // Administrador tiene acceso implícito a todo (super-rol).
-        if ($this->rol->nombre === 'Administrador') {
+        // SuperAdmin y Administrador tienen acceso implícito a todo (super-roles).
+        // - SuperAdmin: usuario de pruebas / desarrollo, ve absolutamente todo.
+        // - Administrador: rol funcional del cliente con permisos completos.
+        if (in_array($this->rol->nombre, ['SuperAdmin', 'Administrador'], true)) {
             return true;
         }
 

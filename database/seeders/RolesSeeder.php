@@ -11,7 +11,7 @@ class RolesSeeder extends Seeder
 {
     public function run(): void
     {
-        $roles = ['Administrador', 'Medico', 'Coordinador', 'Recepcionista'];
+        $roles = ['SuperAdmin', 'Administrador', 'Medico', 'Coordinador', 'Recepcionista'];
 
         foreach ($roles as $nombre) {
             Rol::updateOrCreate(['nombre' => $nombre], ['nombre' => $nombre]);

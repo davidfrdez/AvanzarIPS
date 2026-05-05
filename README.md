@@ -645,9 +645,11 @@ Descarga el PDF consolidado siguiendo el **formato oficial F-GDG-020 EVOLUCIÓN 
 
 | Rol | Permisos |
 |-----|----------|
+| **SuperAdmin** ⚠️ | **Bypass total** — pasa cualquier `tienePermiso()`. Solo para pruebas / desarrollo / demos. **No usar en producción.** |
 | **Administrador** | (todos, super-rol) — incluye `usuarios.*`, `roles.gestionar`, `objetivos.gestionar`, **`especialidades.gestionar`**, `auditoria.ver`, `pacientes.carga_masiva`, `usuarios.reset_password` |
 | **Coordinador** | `dashboards.ver`, `historial.ver`, `pdf.aprobar`, `pdf.masivo`, `datos.exportar` |
 | **Medico** | `agenda.ver`, `pacientes.buscar`, `pacientes.crear`, `terapias.registrar`, `terapias.firmar`, `terapias.notas_libres` |
+| **Recepcionista** | `agenda.ver`, `pacientes.buscar`, `pacientes.crear`, `pacientes.gestionar`, `pacientes.carga_masiva` (sin acceso a terapias clínicas) |
 
 Ver `database/seeders/PermisosSeeder.php` y `PermisoRolSeeder.php` para el catálogo completo.
 
@@ -677,6 +679,19 @@ php artisan migrate:fresh --seed   # crea tablas + seeders (admin, médico, obje
 Credenciales de prueba (de `UsuariosSeeder`):
 - **Admin:** `santiagodavid980@gmail.com` / `admin1234`
 - **Médico:** `fepiperuiz11@gmail.com` / `admin1234`
+- **Recepción:** `recepcion@avanzar.test` / `recepcion1234`
+
+### 🔓 SuperAdmin para pruebas / demos
+
+Crea un usuario con bypass total de permisos (útil para probar el frontend completo sin tropezarse con 403):
+
+```bash
+php artisan db:seed --class=SuperAdminSeeder
+```
+
+Credenciales: `super@avanzar.test` / `super1234`.
+
+> ⚠️ **No usar en producción.** Es solo para desarrollo y demos. Antes de salir a internet, elimina el usuario o cambia la password por una segura.
 
 ---
 
