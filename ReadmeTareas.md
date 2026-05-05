@@ -1,6 +1,8 @@
-# Roadmap — Avanzar IPS API
+# Roadmap código — Avanzar IPS API
 
-> Documento vivo de tareas pendientes del backend. Describe **qué cambiar, dónde, por qué y en qué orden**. Cada ítem se implementa solo tras aprobación explícita.
+> Documento vivo de tareas **de código** del backend. Describe **qué cambiar, dónde, por qué y en qué orden**. Cada ítem se implementa solo tras aprobación explícita.
+>
+> Para tareas de servidor / infraestructura (CORS, SSL, backups, drivers de cola, storage) ver **`ReadmeServidor.md`**.
 
 ---
 
@@ -144,11 +146,17 @@ Lo mínimo que debe estar listo antes de la reunión con Andrés y los médicos.
 
 Antes de exponer a internet con datos reales de pacientes.
 
-### S3.1 — Seguridad básica
+### S3.1 — Security headers (middleware)
 
-- **CORS** (`config/cors.php` nuevo, restringido a dominios FE).
-- **Security headers** — middleware nuevo `SecurityHeaders`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security` (HSTS), `Content-Security-Policy` mínimo.
-- **`.env.production`**: `APP_DEBUG=false`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, `SANCTUM_STATEFUL_DOMAINS` con dominio real.
+- Middleware nuevo `app/Http/Middleware/SecurityHeaders.php` con headers obligatorios en cada response:
+  - `X-Frame-Options: DENY`
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Strict-Transport-Security` (HSTS, una vez activo HTTPS)
+  - `Content-Security-Policy` mínimo
+- Registrar en `bootstrap/app.php` como middleware global.
+
+> CORS, `.env.production`, SSL, backups y drivers de cola viven en **`ReadmeServidor.md`**.
 
 ### S3.2 — Compliance HCE (Ley 2015 / Ley 1581)
 
@@ -162,13 +170,12 @@ Antes de exponer a internet con datos reales de pacientes.
 | C9 | Encriptación PII — antecedentes, anamnesis, datos firmante. Decidir columnas exactas (ver Decisiones pendientes #1) | Ley 1581 |
 | C12 | `authorize()` en controllers clínicos (`Terapia`, `Consentimiento`, `OrdenMedica`, etc.) que hoy no validan permisos | Bloqueante — cualquier user autenticado puede leer/escribir HC ajena |
 
-### S3.3 — Infraestructura producción
+### S3.3 — Health check + versionado API
 
-- **Queue driver** (database o Redis) + `supervisor` para `php artisan queue:work`.
-- **Backup BD diario** con retención (definir días con cliente, idealmente off-site).
-- **SSL/TLS** obligatorio. HTTPS-only.
-- **Health check** `GET /api/health` (B6) — no autenticado, expone solo estado DB/cache/queue.
-- **Versionado API** `/api/v1/...` (A7) — anidar todas las rutas en `Route::prefix('v1')`.
+- **Health check `GET /api/health` (B6)** — endpoint no autenticado que devuelve estado de DB / cache / queue. Útil para uptime monitors externos. Implementar en `HealthController` con respuesta JSON ligera.
+- **Versionado API `/api/v1/...` (A7)** — anidar todas las rutas dentro de `Route::prefix('v1')`. Decidir si se migra todo de golpe o solo se prefijan rutas nuevas (ver Decisión #4).
+
+> Queue driver + supervisor, backups y SSL son **infraestructura** → ver `ReadmeServidor.md`.
 
 ---
 
@@ -202,10 +209,9 @@ Antes de exponer a internet con datos reales de pacientes.
 2. **Inmutabilidad `ConsentimientoLegal` firmado:** ¿se anula con motivo registrado o queda totalmente bloqueado?
 3. **Catálogo EPS:** lista oficial ADRES como seeder, o entrada libre con autocompletado.
 4. **Versionado API:** ¿migrar todo a `/api/v1` ahora o mantener URLs actuales y prefijar solo nuevos?
-5. **Storage PDFs masivos:** local (`storage/app/`), S3, o NFS compartido.
-6. **Driver queue producción:** database, Redis, SQS.
-7. **Política de retención auditoría:** Ley 2015 sugiere mínimo 15 años para HCE — confirmar con cliente.
-8. **Reglas de complejidad de password:** definir con cliente (mínimo 8/10/12, mixed case obligatorio, etc.).
+5. **Reglas de complejidad de password:** definir con cliente (mínimo 8/10/12, mixed case obligatorio, etc.).
+
+> Decisiones de servidor (storage de PDFs, driver de cola, retención de backups, SMTP) viven en `ReadmeServidor.md`.
 
 ---
 
