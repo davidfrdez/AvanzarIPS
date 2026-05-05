@@ -38,4 +38,22 @@ class AuthController extends Controller
             'message' => 'Sesión cerrada exitosamente'
         ]);
     }
+
+    /**
+     * Devolver el usuario autenticado con su rol y permisos.
+     *
+     * Útil para que el frontend refresque sus permisos sin re-loguear
+     * (ej: tras un cambio de rol o al recargar la página). Misma forma
+     * que `data.user` del login.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->load('rol.permisos', 'especialidad');
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => new UserResource($user),
+        ]);
+    }
 }

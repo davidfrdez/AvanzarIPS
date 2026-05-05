@@ -49,6 +49,7 @@ Route::post('/password/reset', [PasswordResetController::class, 'resetPassword']
 Route::middleware('auth:sanctum')->group(function (): void {
     // --- Auth ---
     Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::get('auth/me', [AuthController::class, 'me']);  // refresca permisos sin re-loguear
 
     // --- Usuarios (Personal y Profesionales) ---
     Route::get('/usuarios', [UserController::class, 'index']);

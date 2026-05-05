@@ -24,6 +24,13 @@ class UserResource extends JsonResource
                 'nombre' => $this->rol->nombre,
             ]),
             'permisos' => $this->whenLoaded('rol', fn () => $this->rol->permisos->pluck('vista')->all()),
+            // Atajo para el frontend: true si el rol es SuperAdmin o Administrador.
+            // Mismo criterio que User::tienePermiso() usa para hacer bypass.
+            'es_super_rol' => $this->whenLoaded('rol', fn () => in_array(
+                $this->rol->nombre,
+                ['SuperAdmin', 'Administrador'],
+                true
+            )),
             'especialidad_id' => $this->especialidad_id,
             'especialidad' => $this->whenLoaded('especialidad', fn () => $this->especialidad ? [
                 'id' => $this->especialidad->id,
