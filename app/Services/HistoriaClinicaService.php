@@ -16,8 +16,8 @@ use App\Models\Paciente;
 use App\Models\User;
 use App\Support\Auditoria;
 use App\Support\EsquemaFormato;
+use App\Support\FirmaClinica;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -93,8 +93,8 @@ final class HistoriaClinicaService
     {
         $this->exigirAutorDeBorrador($documento, $autor);
         $this->exigirContenido($documento->formatoVersion->esquema, $documento->contenido ?? [], true);
-        $sello = $this->sello($autor);
-        $this->verificarClave($autor, $clave, 'hc_documentos', $documento->id, $documento->paciente_id);
+        $sello = FirmaClinica::sello($autor);
+        FirmaClinica::verificarClave($autor, $clave, 'hc_documentos', $documento->id, $documento->paciente_id);
 
         return DB::transaction(function () use ($documento, $sello): HcDocumento {
             $documento->update([
@@ -114,8 +114,8 @@ final class HistoriaClinicaService
         if (! $documento->estaFirmado()) {
             throw new ReglaNegocioException('Las notas de aclaracion son para documentos firmados; un borrador se edita directamente.');
         }
-        $sello = $this->sello($autor);
-        $this->verificarClave($autor, $clave, 'hc_notas_aclaracion', $documento->id, $documento->paciente_id);
+        $sello = FirmaClinica::sello($autor);
+        FirmaClinica::verificarClave($autor, $clave, 'hc_notas_aclaracion', $documento->id, $documento->paciente_id);
 
         return DB::transaction(function () use ($documento, $autor, $texto, $sello): HcNotaAclaracion {
             $nota = HcNotaAclaracion::create([
@@ -146,32 +146,6 @@ final class HistoriaClinicaService
             $documento->id, $documento->paciente_id, $documento->formato_version_id, $documento->tipo,
             $documento->contenido, $sello,
         ], JSON_UNESCAPED_UNICODE));
-    }
-
-    /** @return array{nombre: string, documento: string, profesion: string, rol: ?string, usuario_id: int, fecha_hora: string} */
-    private function sello(User $usuario): array
-    {
-        if (blank($usuario->documento_identidad) || blank($usuario->profesion)) {
-            throw new ReglaNegocioException('Para firmar, su usuario debe tener documento de identidad y profesion registrados. Solicitelo al administrador.');
-        }
-
-        return [
-            'nombre' => (string) $usuario->nombre,
-            'documento' => (string) $usuario->documento_identidad,
-            'profesion' => (string) $usuario->profesion,
-            'rol' => $usuario->rol?->nombre,
-            'usuario_id' => (int) $usuario->id,
-            'fecha_hora' => now()->toIso8601String(),
-        ];
-    }
-
-    private function verificarClave(User $usuario, string $clave, string $recurso, int $registroId, int $pacienteId): void
-    {
-        if (! Hash::check($clave, (string) $usuario->getAuthPassword())) {
-            Auditoria::registrar(AccionAuditoria::FIRMA_FALLIDA, $recurso, $registroId, [], $pacienteId);
-
-            throw ValidationException::withMessages(['password' => 'Contrasena incorrecta.']);
-        }
     }
 
     private function exigirAutorDeBorrador(HcDocumento $documento, User $autor): void

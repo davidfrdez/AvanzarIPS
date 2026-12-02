@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Activa (o quita) triggers que impiden modificar registros inmutables a nivel de base de datos:
  * - `auditoria_cambios`: sin UPDATE ni DELETE.
  * - `hc_documentos`: sin UPDATE de documentos firmados y sin DELETE (HC-03).
- * - `hc_notas_aclaracion`: sin UPDATE ni DELETE.
+ * - `hc_notas_aclaracion` y `escalas_aplicadas`: sin UPDATE ni DELETE.
  * Complementa el bloqueo de Eloquent: tambien frena SQL directo. Es una accion deliberada del operador
  * (en MySQL requiere privilegio TRIGGER y, con binlog activo, puede requerir log_bin_trust_function_creators).
  * Recomendado ademas: revocar UPDATE/DELETE sobre esas tablas al usuario de BD de la aplicacion.
@@ -30,6 +30,8 @@ class ProtegerAuditoria extends Command
         'hc_documentos_no_delete' => ['DELETE', 'hc_documentos', null, 'Documento de HC no eliminable'],
         'hc_notas_aclaracion_no_update' => ['UPDATE', 'hc_notas_aclaracion', null, 'Nota de aclaracion inmodificable'],
         'hc_notas_aclaracion_no_delete' => ['DELETE', 'hc_notas_aclaracion', null, 'Nota de aclaracion inmodificable'],
+        'escalas_aplicadas_no_update' => ['UPDATE', 'escalas_aplicadas', null, 'Escala firmada inmodificable'],
+        'escalas_aplicadas_no_delete' => ['DELETE', 'escalas_aplicadas', null, 'Escala firmada inmodificable'],
     ];
 
     public function handle(): int
@@ -62,7 +64,7 @@ class ProtegerAuditoria extends Command
 
         $this->info($this->option('quitar')
             ? 'Protección retirada.'
-            : 'Protección activa: auditoría, documentos de HC firmados y notas de aclaración bloqueados en la base de datos.');
+            : 'Protección activa: auditoría, documentos de HC firmados, notas de aclaración y escalas bloqueados en la base de datos.');
 
         return self::SUCCESS;
     }

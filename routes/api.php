@@ -20,6 +20,7 @@ use App\Http\Controllers\ObjetivoController;
 use App\Http\Controllers\OrdenMedicaController;
 use App\Http\Controllers\ConsentimientoController;
 use App\Http\Controllers\ConsentimientoPlantillaController;
+use App\Http\Controllers\EscalaController;
 use App\Http\Controllers\FormatoController;
 use App\Http\Controllers\HistoriaClinicaController;
 use App\Http\Controllers\IngresoController;
@@ -140,6 +141,12 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
     Route::post('/pacientes/{paciente}/hc-documentos/{documento}/aclaraciones', [HistoriaClinicaController::class, 'aclarar'])
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
+
+    // --- Escalas (4a.6, WeeFIM) ---
+    Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');
+    Route::get('/pacientes/{paciente}/escalas', [EscalaController::class, 'index'])->middleware(['permiso:hc.ver', 'audita:escalas_aplicadas']);
+    Route::get('/pacientes/{paciente}/escalas/{escala}', [EscalaController::class, 'show'])->middleware(['permiso:hc.ver', 'audita:escalas_aplicadas']);
+    Route::post('/pacientes/{paciente}/escalas', [EscalaController::class, 'store'])->middleware(['permiso:hc.firmar', 'throttle:pesado']);
 
     // --- Consentimientos (4a.5) ---
     Route::get('/pacientes/{paciente}/consentimientos', [ConsentimientoController::class, 'index'])->middleware(['permiso:consentimientos.ver', 'audita:consentimientos_firmados']);
