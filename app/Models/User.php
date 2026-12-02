@@ -26,6 +26,8 @@ class User extends Authenticatable
         'rol_id',
         'especialidad_id',
         'correo',
+        'documento_identidad',
+        'profesion',
         'password',
         'esta_activo',
     ];

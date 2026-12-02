@@ -18,6 +18,8 @@ class UserResource extends JsonResource
             'nombre' => $this->nombre,
             'correo' => $this->correo,
             'esta_activo' => (bool) $this->esta_activo,
+            'documento_identidad' => $this->documento_identidad,
+            'profesion' => $this->profesion,
             'rol_id' => $this->rol_id,
             'rol' => $this->whenLoaded('rol', fn () => [
                 'id' => $this->rol->id,

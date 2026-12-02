@@ -16,4 +16,7 @@ enum AccionAuditoria: string
     case CIERRE_SESION = 'CIERRE_SESION';
     case INICIO_SESION_FALLIDO = 'INICIO_SESION_FALLIDO';
     case BLOQUEO_CUENTA = 'BLOQUEO_CUENTA';
+    case FIRMAR = 'FIRMAR';
+    case FIRMA_FALLIDA = 'FIRMA_FALLIDA';
+    case PUBLICAR = 'PUBLICAR';
 }

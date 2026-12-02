@@ -8,18 +8,29 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Activa (o quita) triggers que impiden UPDATE y DELETE sobre `auditoria_cambios` a nivel de base de datos.
+ * Activa (o quita) triggers que impiden modificar registros inmutables a nivel de base de datos:
+ * - `auditoria_cambios`: sin UPDATE ni DELETE.
+ * - `hc_documentos`: sin UPDATE de documentos firmados y sin DELETE (HC-03).
+ * - `hc_notas_aclaracion`: sin UPDATE ni DELETE.
  * Complementa el bloqueo de Eloquent: tambien frena SQL directo. Es una accion deliberada del operador
  * (en MySQL requiere privilegio TRIGGER y, con binlog activo, puede requerir log_bin_trust_function_creators).
- * Recomendado ademas: revocar UPDATE/DELETE sobre la tabla al usuario de BD de la aplicacion.
+ * Recomendado ademas: revocar UPDATE/DELETE sobre esas tablas al usuario de BD de la aplicacion.
  */
 class ProtegerAuditoria extends Command
 {
     protected $signature = 'auditoria:proteger {--quitar : Elimina los triggers de proteccion}';
 
-    protected $description = 'Impide UPDATE/DELETE sobre auditoria_cambios a nivel de base de datos';
+    protected $description = 'Impide modificar la auditoria y la HC firmada a nivel de base de datos';
 
-    private const TRIGGERS = ['auditoria_cambios_no_update' => 'UPDATE', 'auditoria_cambios_no_delete' => 'DELETE'];
+    /** nombre => [operacion, tabla, condicion sobre OLD (null = siempre), mensaje] */
+    private const TRIGGERS = [
+        'auditoria_cambios_no_update' => ['UPDATE', 'auditoria_cambios', null, 'Auditoria inmodificable'],
+        'auditoria_cambios_no_delete' => ['DELETE', 'auditoria_cambios', null, 'Auditoria inmodificable'],
+        'hc_documentos_firmado_no_update' => ['UPDATE', 'hc_documentos', "OLD.estado = 'firmado'", 'Documento de HC firmado inmodificable'],
+        'hc_documentos_no_delete' => ['DELETE', 'hc_documentos', null, 'Documento de HC no eliminable'],
+        'hc_notas_aclaracion_no_update' => ['UPDATE', 'hc_notas_aclaracion', null, 'Nota de aclaracion inmodificable'],
+        'hc_notas_aclaracion_no_delete' => ['DELETE', 'hc_notas_aclaracion', null, 'Nota de aclaracion inmodificable'],
+    ];
 
     public function handle(): int
     {
@@ -31,19 +42,27 @@ class ProtegerAuditoria extends Command
             return self::FAILURE;
         }
 
-        foreach (self::TRIGGERS as $nombre => $operacion) {
+        foreach (self::TRIGGERS as $nombre => [$operacion, $tabla, $condicion, $mensaje]) {
             DB::unprepared("DROP TRIGGER IF EXISTS {$nombre}");
 
             if ($this->option('quitar')) {
                 continue;
             }
 
-            DB::unprepared($driver === 'sqlite'
-                ? "CREATE TRIGGER {$nombre} BEFORE {$operacion} ON auditoria_cambios BEGIN SELECT RAISE(ABORT, 'Auditoria inmodificable'); END"
-                : "CREATE TRIGGER {$nombre} BEFORE {$operacion} ON auditoria_cambios FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Auditoria inmodificable'");
+            if ($driver === 'sqlite') {
+                $when = $condicion ? " WHEN {$condicion}" : '';
+                DB::unprepared("CREATE TRIGGER {$nombre} BEFORE {$operacion} ON {$tabla}{$when} BEGIN SELECT RAISE(ABORT, '{$mensaje}'); END");
+            } else {
+                $senal = "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$mensaje}'";
+                DB::unprepared($condicion
+                    ? "CREATE TRIGGER {$nombre} BEFORE {$operacion} ON {$tabla} FOR EACH ROW BEGIN IF {$condicion} THEN {$senal}; END IF; END"
+                    : "CREATE TRIGGER {$nombre} BEFORE {$operacion} ON {$tabla} FOR EACH ROW {$senal}");
+            }
         }
 
-        $this->info($this->option('quitar') ? 'Protección de auditoría retirada.' : 'Auditoría protegida: UPDATE y DELETE bloqueados en la base de datos.');
+        $this->info($this->option('quitar')
+            ? 'Protección retirada.'
+            : 'Protección activa: auditoría, documentos de HC firmados y notas de aclaración bloqueados en la base de datos.');
 
         return self::SUCCESS;
     }

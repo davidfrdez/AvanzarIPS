@@ -29,6 +29,8 @@ final class UserService
                 'correo' => (string) $data['correo'],
                 'rol_id' => (int) $data['rol_id'],
                 'especialidad_id' => isset($data['especialidad_id']) ? (int) $data['especialidad_id'] : null,
+                'documento_identidad' => $data['documento_identidad'] ?? null,
+                'profesion' => $data['profesion'] ?? null,
                 'password' => (string) $data['password'], // cast 'hashed'
                 'esta_activo' => true,
             ]);
@@ -67,6 +69,13 @@ final class UserService
                     ? ($data['especialidad_id'] !== null ? (int) $data['especialidad_id'] : null)
                     : null,
             ], static fn ($v): bool => $v !== null);
+
+            // Datos del sello: se pueden fijar o vaciar explicitamente.
+            foreach (['documento_identidad', 'profesion'] as $campo) {
+                if (array_key_exists($campo, $data)) {
+                    $payload[$campo] = $data[$campo];
+                }
+            }
 
             if (! empty($data['password'])) {
                 $payload['password'] = (string) $data['password']; // cast 'hashed'

@@ -49,6 +49,10 @@ final class CatalogoPermisos
         'terapias.notas_libres' => ['Notas libres', 'Agregar texto libre en la evolucion'],
         'clinica.ver' => ['Ver formularios clinicos', 'Ver historia de ingreso, consentimientos, ordenes, consultas y escalas'],
         'clinica.registrar' => ['Registrar formularios clinicos', 'Crear formularios clinicos'],
+        'hc.ver' => ['Ver historia clinica', 'Leer la HC y sus documentos firmados (cada lectura queda auditada)'],
+        'hc.registrar' => ['Registrar en historia clinica', 'Crear y editar borradores de documentos clinicos propios'],
+        'hc.firmar' => ['Firmar en historia clinica', 'Firmar documentos clinicos propios y notas de aclaracion'],
+        'formatos.gestionar' => ['Gestionar formatos', 'Crear formatos clinicos, versiones y publicarlas'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -80,7 +84,7 @@ final class CatalogoPermisos
             'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.reset_password',
             'roles.ver', 'objetivos.ver', 'objetivos.gestionar', 'especialidades.gestionar',
             'pacientes.ver', 'pacientes.carga_masiva', 'dashboards.ver', 'datos.exportar',
-            'catalogos.gestionar', 'parametros.ver',
+            'catalogos.gestionar', 'parametros.ver', 'formatos.gestionar',
         ],
         'Admision' => [
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
@@ -95,10 +99,11 @@ final class CatalogoPermisos
         'Medico' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'pacientes.crear',
             'objetivos.ver', 'terapias.ver', 'terapias.registrar', 'terapias.firmar', 'terapias.notas_libres',
-            'clinica.ver', 'clinica.registrar',
+            'clinica.ver', 'clinica.registrar', 'hc.ver', 'hc.registrar', 'hc.firmar',
         ],
         'Especialista' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'clinica.ver', 'clinica.registrar',
+            'hc.ver', 'hc.registrar', 'hc.firmar',
         ],
         'Facturacion' => [
             'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar',

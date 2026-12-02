@@ -30,6 +30,9 @@ final class StoreUserRequest extends FormRequest
             'sedes' => ['sometimes', 'array'],
             'sedes.*' => ['integer', 'exists:sedes,id'],
             'especialidad_id' => ['nullable', 'integer', 'exists:especialidades,id'],
+            // Datos del sello de firma clinica (HC-06).
+            'documento_identidad' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/'],
+            'profesion' => ['nullable', 'string', 'max:120'],
             'password' => [
                 'required', 'string',
                 Password::min(8)->mixedCase()->numbers(),

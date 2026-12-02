@@ -18,6 +18,8 @@ use App\Http\Controllers\EspecialidadController;
 use App\Http\Controllers\HistoriaClinicaIngresoController;
 use App\Http\Controllers\ObjetivoController;
 use App\Http\Controllers\OrdenMedicaController;
+use App\Http\Controllers\FormatoController;
+use App\Http\Controllers\HistoriaClinicaController;
 use App\Http\Controllers\IngresoController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteImportController;
@@ -126,6 +128,26 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::get('/pacientes/{paciente}/episodios', [IngresoController::class, 'episodios'])->middleware(['permiso:pacientes.ver', 'audita:episodios']);
     Route::post('/pacientes/{paciente}/episodios', [IngresoController::class, 'abrirEpisodio'])->middleware('permiso:episodios.gestionar');
     Route::put('/pacientes/{paciente}/episodios/{episodio}', [IngresoController::class, 'cambiarEstadoEpisodio'])->middleware('permiso:episodios.gestionar');
+
+    // --- Historia clinica unica y documentos clinicos (4a.4) ---
+    Route::get('/pacientes/{paciente}/historia-clinica', [HistoriaClinicaController::class, 'show'])->middleware(['permiso:hc.ver', 'audita:historia_clinica']);
+    Route::post('/pacientes/{paciente}/hc-documentos', [HistoriaClinicaController::class, 'store'])->middleware('permiso:hc.registrar');
+    Route::get('/pacientes/{paciente}/hc-documentos/{documento}', [HistoriaClinicaController::class, 'documento'])->middleware(['permiso:hc.ver', 'audita:hc_documentos']);
+    Route::put('/pacientes/{paciente}/hc-documentos/{documento}', [HistoriaClinicaController::class, 'update'])->middleware('permiso:hc.registrar');
+    Route::post('/pacientes/{paciente}/hc-documentos/{documento}/firmar', [HistoriaClinicaController::class, 'firmar'])
+        ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
+    Route::post('/pacientes/{paciente}/hc-documentos/{documento}/aclaraciones', [HistoriaClinicaController::class, 'aclarar'])
+        ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
+
+    // --- Formatos configurables (HC-11) ---
+    Route::get('/formatos', [FormatoController::class, 'index'])->middleware('permiso:hc.registrar,formatos.gestionar');
+    Route::get('/formatos/{formato}', [FormatoController::class, 'show'])->middleware('permiso:hc.registrar,formatos.gestionar');
+    Route::post('/formatos', [FormatoController::class, 'store'])->middleware('permiso:formatos.gestionar');
+    Route::put('/formatos/{formato}', [FormatoController::class, 'update'])->middleware('permiso:formatos.gestionar');
+    Route::post('/formatos/{formato}/versiones', [FormatoController::class, 'crearVersion'])->middleware('permiso:formatos.gestionar');
+    Route::put('/formatos/{formato}/versiones/{version}', [FormatoController::class, 'actualizarVersion'])->middleware('permiso:formatos.gestionar');
+    Route::post('/formatos/{formato}/versiones/{version}/publicar', [FormatoController::class, 'publicar'])->middleware('permiso:formatos.gestionar');
+    Route::post('/formatos/{formato}/versiones/{version}/retirar', [FormatoController::class, 'retirar'])->middleware('permiso:formatos.gestionar');
 
     // --- Citas ---
     Route::get('/citas', [CitaController::class, 'index'])->middleware('permiso:agenda.ver');
