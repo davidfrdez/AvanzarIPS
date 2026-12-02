@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Sede extends Model
 {
+    use \App\Traits\Auditable;
+
     protected $table = 'sedes';
 
     protected $fillable = ['nombre', 'codigo', 'activo'];

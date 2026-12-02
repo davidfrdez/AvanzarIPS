@@ -7,6 +7,7 @@ use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CargasMasivasController;
 use App\Http\Controllers\CatalogoSimpleController;
+use App\Http\Controllers\Cie10Controller;
 use App\Http\Controllers\CitaController;
 use App\Http\Controllers\ParametroController;
 use App\Http\Controllers\ConsentimientoLegalController;
@@ -62,14 +63,17 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     // --- Catalogos de lectura (cualquier usuario autenticado) ---
     Route::get('/especialidades', [UserController::class, 'especialidades']);
 
-    // --- Sedes y EPS (lectura para formularios; escritura con catalogos.gestionar; nunca se borran) ---
-    foreach (['sedes', 'eps'] as $catalogo) {
+    // --- Sedes, EPS y tipos de documento (lectura para formularios; escritura con catalogos.gestionar; nunca se borran) ---
+    foreach (['sedes', 'eps', 'tipos-documento'] as $catalogo) {
         Route::get("/{$catalogo}", [CatalogoSimpleController::class, 'index'])->defaults('catalogo', $catalogo);
         Route::post("/{$catalogo}", [CatalogoSimpleController::class, 'store'])
             ->defaults('catalogo', $catalogo)->middleware('permiso:catalogos.gestionar');
         Route::put("/{$catalogo}/{id}", [CatalogoSimpleController::class, 'update'])
             ->defaults('catalogo', $catalogo)->middleware('permiso:catalogos.gestionar')->whereNumber('id');
     }
+
+    // --- CIE-10 (busqueda para formularios; la carga es por comando artisan) ---
+    Route::get('/cie10', [Cie10Controller::class, 'index']);
 
     // --- Parametros del sistema ---
     Route::get('/parametros', [ParametroController::class, 'index'])->middleware('permiso:parametros.ver,parametros.gestionar');
