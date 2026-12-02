@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DocumentosIngresoSeeder::class, // 5c. Checklist de documentos del ingreso (F1)
             FormatosSeeder::class, // 5d. Formato de HC de ingreso v1 (F1)
             ConsentimientoPlantillasSeeder::class, // 5e. Plantillas de consentimiento SIN texto (N10)
+            CatalogosRehabilitacionSeeder::class, // 5f. Areas, funcionalidad y modalidades de horas (4b.1)
             PacientesSeeder::class,      // 6. Se crea paciente de prueba ANTES de Citas 
             CitaSeeder::class,           // 7. Se programan las citas vinculando pacientes, médicos y especialidades
             ObjetivosSeeder::class,      // 8. Se crea el árbol base de Objetivos, Actividades y Respuestas

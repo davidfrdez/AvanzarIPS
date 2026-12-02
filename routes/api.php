@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CargasMasivasController;
+use App\Http\Controllers\CatalogoRehabilitacionController;
 use App\Http\Controllers\CatalogoSimpleController;
 use App\Http\Controllers\Cie10Controller;
 use App\Http\Controllers\CitaController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\EscalaWeefimController;
 use App\Http\Controllers\EspecialidadController;
 use App\Http\Controllers\HistoriaClinicaIngresoController;
 use App\Http\Controllers\ObjetivoController;
+use App\Http\Controllers\ObjetivoRehabilitacionController;
 use App\Http\Controllers\OrdenMedicaController;
 use App\Http\Controllers\ConsentimientoController;
 use App\Http\Controllers\ConsentimientoPlantillaController;
@@ -196,6 +198,27 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::apiResource('respuestas', RespuestaController::class)
         ->only(['store', 'update', 'destroy'])
         ->middleware('permiso:objetivos.gestionar');
+
+    // --- Rehabilitacion 4b.1: catalogos (lectura para formularios; nunca se borran) ---
+    foreach ([
+        'areas-intervencion' => 'objetivos.gestionar',
+        'canales-aprendizaje' => 'objetivos.gestionar',
+        'niveles-funcionalidad' => 'objetivos.gestionar',
+        'modalidades-horas' => 'catalogos.gestionar',
+        'consultorios' => 'catalogos.gestionar',
+    ] as $catalogo => $permiso) {
+        Route::get("/{$catalogo}", [CatalogoRehabilitacionController::class, 'index'])->defaults('catalogo', $catalogo);
+        Route::post("/{$catalogo}", [CatalogoRehabilitacionController::class, 'store'])
+            ->defaults('catalogo', $catalogo)->middleware("permiso:{$permiso}");
+        Route::put("/{$catalogo}/{id}", [CatalogoRehabilitacionController::class, 'update'])
+            ->defaults('catalogo', $catalogo)->middleware("permiso:{$permiso}")->whereNumber('id');
+    }
+    Route::get('/objetivos-rehabilitacion', [ObjetivoRehabilitacionController::class, 'index'])
+        ->middleware('permiso:objetivos.ver,objetivos.gestionar');
+    Route::post('/objetivos-rehabilitacion', [ObjetivoRehabilitacionController::class, 'store'])
+        ->middleware('permiso:objetivos.gestionar');
+    Route::put('/objetivos-rehabilitacion/{objetivo}', [ObjetivoRehabilitacionController::class, 'update'])
+        ->middleware('permiso:objetivos.gestionar')->whereNumber('objetivo');
 
     // --- Terapias ---
     Route::get('/terapias', [TerapiaController::class, 'index'])->middleware(['permiso:terapias.ver', 'audita:terapias']);

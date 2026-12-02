@@ -24,7 +24,7 @@ final class CatalogoPermisos
         'roles.ver' => ['Ver roles', 'Ver roles y su matriz de permisos'],
         'roles.gestionar' => ['Gestionar roles', 'Crear roles y cambiar sus permisos'],
         'objetivos.ver' => ['Ver objetivos', 'Consultar el catalogo de objetivos'],
-        'objetivos.gestionar' => ['Gestionar objetivos', 'Crear y editar objetivos, actividades y respuestas'],
+        'objetivos.gestionar' => ['Gestionar objetivos', 'Crear, editar, reordenar y desactivar objetivos de rehabilitacion, areas, canales y funcionalidad (y el arbol heredado)'],
         'especialidades.gestionar' => ['Gestionar especialidades', 'Crear, editar y eliminar especialidades'],
         'auditoria.ver' => ['Ver auditoria', 'Consultar el registro de auditoria'],
         'pacientes.carga_masiva' => ['Carga masiva', 'Importar pacientes y descargar plantillas'],
@@ -95,7 +95,8 @@ final class CatalogoPermisos
         ],
         'Coordinador' => [
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
-            'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'terapias.ver',
+            // objetivos.gestionar: N12 (quien gestiona el catalogo) sigue pendiente; propuesta del plan 4b.
+            'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'objetivos.gestionar', 'terapias.ver',
             'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
