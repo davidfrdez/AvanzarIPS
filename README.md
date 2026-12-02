@@ -1,9 +1,9 @@
 # API Avanzar IPS — Guía para el frontend
 
 **Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
-**Estado:** en desarrollo (Etapa 3 cerrada). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
+**Estado:** en desarrollo (Etapa 3 cerrada; bloque 4a terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
-- Especificación congelada de la Etapa 3: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json) (OpenAPI 3.1).
+- Especificación vigente (bloque 4a): [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json) (OpenAPI 3.1). La de la Etapa 3 queda como referencia histórica en [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json).
 - Documentación en vivo (solo `APP_ENV=local`): `/docs`, que genera Scramble.
 - Instalación y operación: `documentation/11-guia-instalacion.md`, en el repositorio de documentación del proyecto.
 - Esquema de BD generado desde las migraciones: [`database_schema.md`](database_schema.md).
@@ -66,7 +66,7 @@ Flujo de 3 pasos. El código caduca y admite un número limitado de intentos (ve
 
 ---
 
-> **Nota:** las secciones de módulos clínicos que siguen (pacientes, citas, árbol clínico, terapias, formularios, PDF) describen el comportamiento heredado. Hoy cada ruta exige un permiso (ver RBAC) y su rediseño corresponde a la Etapa 4. La fuente de verdad es `docs/openapi-etapa3.json`.
+> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; su rediseño corresponde a los bloques 4b y 4c. La fuente de verdad es `docs/openapi-etapa4a.json`.
 
 ## 👥 Usuarios, roles y catálogos
 
@@ -102,59 +102,80 @@ Reglas:
 
 ---
 
-## 🏥 Pacientes
+## 🏥 Bloque 4a: pacientes, ingreso, historia clínica, consentimientos y WeeFIM
 
-| Método | Ruta | Auth | Permiso |
-|--------|------|------|---------|
-| `GET`    | `/api/pacientes`                            | 🔒 | — |
-| `POST`   | `/api/pacientes`                            | 🔒 | `pacientes.crear` |
-| `GET`    | `/api/pacientes/{paciente}`                 | 🔒 | — |
-| `DELETE` | `/api/pacientes/{paciente}`                 | 🔒 | — (soft delete) |
-| `GET`    | `/api/pacientes/{id}/exportar-historia`     | 🔒 | — (PDF) |
-| `GET`    | `/api/pacientes/plantilla-excel`            | 🔒 | `pacientes.crear` |
-| `POST`   | `/api/pacientes/importar-excel`             | 🔒 | `pacientes.crear` |
+Todas las rutas exigen sesión y el permiso indicado (basta uno). Las rutas con `{paciente}` aplican el **alcance por sede** (decisión 39): un paciente fuera de las sedes del usuario responde `404`. El permiso `pacientes.todas_sedes` levanta ese límite. Los detalles completos de cada cuerpo y respuesta están en `docs/openapi-etapa4a.json`.
 
-### `POST /api/pacientes`
-Crea paciente y, opcionalmente, su Historia Clínica de Ingreso en una transacción atómica.
+### Catálogos (cualquier usuario con sesión)
 
-**Body:**
-```json
-{
-  "tipo_documento": "CC",
-  "cedula": "1020304050",
-  "nombres": "Juan",
-  "apellidos": "Pérez",
-  "fecha_nacimiento": "1990-05-15",
-  "sexo": "M",
-  "direccion": "Calle 123 # 45-67",
-  "barrio": "Centro",
-  "telefono": "3001234567",
-  "correo": "juan@example.com",
-  "ocupacion": "Ingeniero",
-  "eps": "Sura",
-  "regimen_salud": "Contributivo",
-  "categoria_eps": "A",
-  "nombre_responsable": "María Pérez",
-  "telefono_responsable": "3009876543",
-  "parentesco_responsable": "Madre",
+| Método | Ruta | Notas |
+|--------|------|-------|
+| `GET` | `/api/tipos-documento`, `/api/sedes`, `/api/eps`, `/api/documentos-ingreso` | Solo activos; `?todos=1` incluye inactivos. Escritura con `catalogos.gestionar` |
+| `GET` | `/api/cie10?buscar=&sexo=&edad=` | Paginado. **El catálogo se entrega vacío:** se carga desde el archivo oficial del cliente con `php artisan catalogos:importar-cie10 <csv>` |
 
-  "ingreso": {
-    "medico_id": 2,
-    "motivo_consulta": "Dolor lumbar persistente",
-    "anamnesis": "...",
-    "ant_personales": "...",
-    "impresion_diagnostica": "Lumbalgia mecánica",
-    "plan_tratamiento": "10 sesiones de fisioterapia"
-  }
-}
-```
+### Pacientes y responsables
 
-**Validaciones:**
-- `tipo_documento` ∈ `CC|TI|CE|RC|PA|PE` (Enum).
-- `sexo` ∈ `M|F` (Enum).
-- `cedula` única (ignorando soft-deleted).
-- `fecha_nacimiento` no puede ser posterior a hoy.
-- Bloque `ingreso` es opcional.
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/pacientes?buscar=&sede_id=&eps_id=&documento_provisional=&por_pagina=` | `pacientes.ver`, `pacientes.buscar` (paginado) |
+| `GET` | `/api/pacientes/{paciente}` | `pacientes.ver`, `pacientes.buscar` |
+| `POST` | `/api/pacientes` | `pacientes.crear` |
+| `PUT` | `/api/pacientes/{paciente}` | `pacientes.editar` |
+| `POST` / `PUT` | `/api/pacientes/{paciente}/responsables[/{responsable}]` | `pacientes.editar` |
+| `GET` / `POST` | `/api/pacientes/plantilla-excel`, `/api/pacientes/importar-excel` | `pacientes.carga_masiva` (la carga exige `sede_id`) |
+
+Reglas: el paciente es único por **tipo + número de documento** (un duplicado responde `409`). Con el tipo `PROV` el sistema genera un número provisional, que se reemplaza después por el documento real. La sede y la EPS se toman del catálogo. Un paciente tiene como máximo 2 responsables activos, y solo uno de ellos es firmante.
+
+### Ingreso administrativo y episodios
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/pacientes/{paciente}/ingreso` | `pacientes.ver` |
+| `POST` / `PUT` | `/api/pacientes/{paciente}/ingreso` | `ingresos.gestionar` |
+| `PUT` | `/api/pacientes/{paciente}/ingreso/documentos/{codigo}` | `ingresos.gestionar` (`estado`: SI, NO o NA) |
+| `POST` | `/api/pacientes/{paciente}/ingreso/documentos/{codigo}/adjunto` | `ingresos.gestionar` (multipart `archivo`: PDF, JPG o PNG de hasta 10 MB) |
+| `GET` | `/api/pacientes/{paciente}/adjuntos/{adjunto}` | `pacientes.ver` (descarga auditada) |
+| `GET` | `/api/pacientes/{paciente}/episodios` | `pacientes.ver` |
+| `POST` / `PUT` | `/api/pacientes/{paciente}/episodios[/{episodio}]` | `episodios.gestionar` |
+
+Hay un ingreso por paciente (un segundo responde `409`). Al crearlo se abren los episodios del servicio de destino. Un episodio pasa por `activo`, `en_pausa` y `cerrado`; para cerrarlo se exige un motivo y no se puede reabrir. Para cambiar de servicio se abre un episodio nuevo con `origen_episodio_id`.
+
+### Historia clínica y formatos
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/pacientes/{paciente}/historia-clinica` | `hc.ver` |
+| `POST` | `/api/pacientes/{paciente}/hc-documentos` | `hc.registrar` (`formato` = código, p. ej. `HC_INGRESO`) |
+| `GET` / `PUT` | `/api/pacientes/{paciente}/hc-documentos/{documento}` | `hc.ver` / `hc.registrar` (solo el autor, y solo en borrador) |
+| `POST` | `/api/pacientes/{paciente}/hc-documentos/{documento}/firmar` | `hc.firmar` (`{password}`) |
+| `POST` | `/api/pacientes/{paciente}/hc-documentos/{documento}/aclaraciones` | `hc.firmar` (`{texto, password}`) |
+| `GET` / `POST` / `PUT` | `/api/formatos[/{formato}[/versiones/{version}[/publicar|/retirar]]]` | `hc.registrar` para leer; `formatos.gestionar` para el resto |
+
+Firmar exige la contraseña del profesional y que su usuario tenga `documento_identidad` y `profesion`. La firma estampa un sello y un SHA-256. Un documento firmado es **inmutable**: las correcciones se hacen con notas de aclaración firmadas. Las lecturas quedan auditadas.
+
+### Consentimientos
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/pacientes/{paciente}/consentimientos` | `consentimientos.ver` (plantillas aplicables y registros) |
+| `POST` | `/api/pacientes/{paciente}/consentimientos` | `consentimientos.registrar` (`firma_png` en base64) |
+| `POST` | `/api/pacientes/{paciente}/consentimientos/{id}/revocar` | `consentimientos.registrar` |
+| `GET` | `/api/pacientes/{paciente}/consentimientos/{id}/pdf` | `consentimientos.ver` |
+| `GET` / `POST` / `PUT` | `/api/consentimiento-plantillas[...]` | `consentimientos.gestionar` (versiones con texto: borrador → publicada → retirada) |
+
+**Las plantillas se entregan sin texto (N10):** no se puede firmar hasta que la institución cargue y publique el texto oficial. Si el paciente es menor de edad (parámetro `consentimientos.edad_mayoria`), firma el responsable marcado como firmante. La imagen de la firma se guarda cifrada y la API nunca la devuelve.
+
+### Escala WeeFIM
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/escalas/weefim/definicion` | `hc.ver`, `hc.registrar` |
+| `GET` | `/api/pacientes/{paciente}/escalas[/{escala}]` | `hc.ver` |
+| `POST` | `/api/pacientes/{paciente}/escalas` | `hc.firmar` (`{tipo: "weefim", fecha_aplicacion, episodio_id?, puntajes{18 ítems 1-7}, observaciones?, password}`) |
+
+El servidor calcula DOM MOTOR, DOM COGN, el total (máximo 126) y el porcentaje. La escala queda firmada en un solo paso y es inmutable.
+
+> Las tablas heredadas (`historias_clinicas_ingreso`, `consentimientos_legales`, `escalas_weefim`) y sus rutas siguen existiendo sin cambios (decisión D9: no se borra nada sin autorización).
 
 ### 📥 Cargas masivas por Excel
 
@@ -445,7 +466,9 @@ CRUD completo del árbol jerárquico para el componente `ActivitiesManager` del 
 
 ---
 
-## 📋 Formularios Clínicos
+## 📋 Formularios clínicos heredados
+
+> Reemplazados funcionalmente por las rutas del bloque 4a; se conservan sin cambios hasta autorizar su retiro (D9).
 
 Todos requieren autenticación. Los modelos correspondientes auditan create/update/delete y tienen `SoftDeletes`.
 
@@ -514,7 +537,7 @@ La auditoría (`auditoria_cambios`) es **append-only**:
 ## RBAC (permisos por rol)
 
 - Cada ruta declara su permiso con el middleware `permiso:a,b`, que exige al menos uno de los listados. Una prueba estructural (`RbacTest`) falla si aparece una ruta sin permiso ni excepción documentada.
-- Catálogo (31 permisos) y roles base: `app/Support/CatalogoPermisos.php`. La matriz completa está en `documentation/07-roles-permisos.md`.
+- Catálogo de permisos y roles base: `app/Support/CatalogoPermisos.php`. La matriz completa está en `documentation/07-roles-permisos.md`.
 - `Superadmin` administra (usuarios, roles, parámetros, catálogos, auditoría) y **no** lee datos clínicos. `Administrador` no tiene acceso total.
 - Ningún usuario puede asignar permisos administrativos que no tenga, ni quitarse a sí mismo el rol, ni dejar el sistema sin gestor de roles.
 
@@ -528,7 +551,7 @@ La auditoría (`auditoria_cambios`) es **append-only**:
 | `401` | Sin sesión, sesión vencida o inactiva, cuenta desactivada o vencida |
 | `403` | Sin permiso, o con cambio de clave pendiente |
 | `404` | Recurso no encontrado (solo después de autorizar) |
-| `409` | Conflicto (p. ej. borrar un nodo del árbol que tiene hijos) |
+| `409` | Conflicto (p. ej. paciente duplicado, segundo ingreso, episodio ya abierto, consentimiento vigente) |
 | `422` | Validación o regla de negocio (`code: regla_negocio`) |
 | `429` | Límite de peticiones (login, OTP y operaciones pesadas) |
 

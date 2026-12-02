@@ -1,10 +1,10 @@
 # Esquema de base de datos — AvanzarIPS
 
-> Generado automáticamente desde las migraciones (`database/migrations`) el 2026-12-02, ejecutadas sobre SQLite.
-> Los tipos son los de SQLite; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
+> Generado automáticamente con `php artisan docs:esquema` el 2026-12-02, sobre sqlite, desde las migraciones (`database/migrations`).
+> Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 27
+Tablas: 44
 
 ## `actividades`
 
@@ -33,6 +33,26 @@ Tablas: 27
 
 Índices: `(log_name)`, `(causer_type, causer_id)`, `(subject_type, subject_id)`
 
+## `adjuntos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | sí |  | FK → `pacientes.id` (on delete restrict) |
+| `propietario_type` | varchar | sí |  |  |
+| `propietario_id` | integer | sí |  |  |
+| `disco` | varchar | no |  |  |
+| `ruta` | varchar | no |  |  |
+| `nombre_original` | varchar | no |  |  |
+| `mime` | varchar | no |  |  |
+| `tamano` | integer | no |  |  |
+| `hash` | varchar | no |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(propietario_type, propietario_id)`
+
 ## `asignaciones_objetivos`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -60,6 +80,22 @@ Tablas: 27
 
 Índices: `(paciente_id)`, `(created_at)`, `(created_at)`, `(nombre_tabla, registro_id)`, `(nombre_tabla, registro_id)`, `(usuario_id)`
 
+## `cie10`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `codigo` | varchar | no |  | único |
+| `descripcion` | varchar | no |  |  |
+| `sexo_aplica` | varchar | sí |  |  |
+| `edad_minima` | integer | sí |  |  |
+| `edad_maxima` | integer | sí |  |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(descripcion)`
+
 ## `citas`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -74,6 +110,66 @@ Tablas: 27
 | `deleted_at` | datetime | sí |  |  |
 
 Índices: `(programada_para)`
+
+## `consentimiento_plantillas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `codigo` | varchar | no |  | único |
+| `nombre` | varchar | no |  |  |
+| `servicio` | varchar | sí |  |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `consentimiento_versiones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `plantilla_id` | integer | no |  | FK → `consentimiento_plantillas.id` (on delete restrict) |
+| `version` | integer | no |  |  |
+| `texto` | text | no |  |  |
+| `texto_hash` | varchar | no |  |  |
+| `estado` | varchar | no | `borrador` |  |
+| `publicada_at` | datetime | sí |  |  |
+| `publicada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `único (plantilla_id, version)`
+
+## `consentimientos_firmados`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | sí |  | FK → `episodios.id` (on delete restrict) |
+| `version_id` | integer | no |  | FK → `consentimiento_versiones.id` (on delete restrict) |
+| `texto_hash` | varchar | no |  |  |
+| `estado` | varchar | no |  |  |
+| `firmante_tipo` | varchar | no |  |  |
+| `responsable_id` | integer | sí |  | FK → `responsables.id` (on delete restrict) |
+| `firmante_nombre` | varchar | no |  |  |
+| `firmante_documento` | varchar | sí |  |  |
+| `firmante_parentesco` | varchar | sí |  |  |
+| `firma_imagen` | text | sí |  |  |
+| `observacion` | varchar | sí |  |  |
+| `registrado_at` | datetime | no |  |  |
+| `registrado_por` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `pdf_adjunto_id` | integer | sí |  | FK → `adjuntos.id` (on delete restrict) |
+| `pdf_hash` | varchar | sí |  |  |
+| `registro_hash` | varchar | no |  |  |
+| `revocado_at` | datetime | sí |  |  |
+| `motivo_revocacion` | varchar | sí |  |  |
+| `revocado_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, estado)`
 
 ## `consentimientos_legales`
 
@@ -108,6 +204,38 @@ Tablas: 27
 | `created_at` | datetime | sí |  |  |
 | `deleted_at` | datetime | sí |  |  |
 
+## `documentos_ingreso`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `codigo` | varchar | no |  | único |
+| `nombre` | varchar | no |  | único |
+| `orden` | integer | no | `0` |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `episodios`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `ingreso_id` | integer | sí |  | FK → `ingresos.id` (on delete restrict) |
+| `servicio` | varchar | no |  |  |
+| `estado` | varchar | no | `activo` |  |
+| `abierto_at` | datetime | no |  |  |
+| `cerrado_at` | datetime | sí |  |  |
+| `motivo_cierre` | varchar | sí |  |  |
+| `origen_episodio_id` | integer | sí |  | FK → `episodios.id` (on delete restrict) |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `updated_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, servicio, estado)`
+
 ## `eps`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -118,6 +246,28 @@ Tablas: 27
 | `activo` | tinyint | no | `1` |  |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+
+## `escalas_aplicadas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `historia_clinica_id` | integer | no |  | FK → `historias_clinicas.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | sí |  | FK → `episodios.id` (on delete restrict) |
+| `tipo` | varchar | no |  |  |
+| `fecha_aplicacion` | date | no |  |  |
+| `puntajes` | text | no |  |  |
+| `resultado` | text | no |  |  |
+| `observaciones` | text | sí |  |  |
+| `profesional_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `firmado_at` | datetime | no |  |  |
+| `sello` | text | no |  |  |
+| `firma_hash` | varchar | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, tipo, fecha_aplicacion)`
 
 ## `escalas_weefim`
 
@@ -144,6 +294,83 @@ Tablas: 27
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
 
+## `formato_versiones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `formato_id` | integer | no |  | FK → `formatos.id` (on delete restrict) |
+| `version` | integer | no |  |  |
+| `esquema` | text | no |  |  |
+| `estado` | varchar | no | `borrador` |  |
+| `publicada_at` | datetime | sí |  |  |
+| `publicada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `único (formato_id, version)`
+
+## `formatos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `codigo` | varchar | no |  | único |
+| `nombre` | varchar | no |  |  |
+| `tipo_documento` | varchar | no |  |  |
+| `servicio` | varchar | sí |  |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `hc_documentos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `historia_clinica_id` | integer | no |  | FK → `historias_clinicas.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | sí |  | FK → `episodios.id` (on delete restrict) |
+| `formato_version_id` | integer | no |  | FK → `formato_versiones.id` (on delete restrict) |
+| `tipo` | varchar | no |  |  |
+| `autor_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `estado` | varchar | no | `borrador` |  |
+| `contenido` | text | no |  |  |
+| `firmado_at` | datetime | sí |  |  |
+| `sello` | text | sí |  |  |
+| `firma_hash` | varchar | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, tipo, estado)`
+
+## `hc_notas_aclaracion`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `hc_documento_id` | integer | no |  | FK → `hc_documentos.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `autor_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `texto` | text | no |  |  |
+| `firmado_at` | datetime | no |  |  |
+| `sello` | text | no |  |  |
+| `firma_hash` | varchar | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `historias_clinicas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict); único |
+| `abierta_at` | datetime | no |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
 ## `historias_clinicas_ingreso`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -167,6 +394,44 @@ Tablas: 27
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
 | `deleted_at` | datetime | sí |  |  |
+
+## `ingreso_documentos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `ingreso_id` | integer | no |  | FK → `ingresos.id` (on delete restrict) |
+| `documento_ingreso_id` | integer | no |  | FK → `documentos_ingreso.id` (on delete restrict) |
+| `estado` | varchar | sí |  |  |
+| `adjunto_id` | integer | sí |  | FK → `adjuntos.id` (on delete restrict) |
+| `observacion` | varchar | sí |  |  |
+| `updated_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `único (ingreso_id, documento_ingreso_id)`
+
+## `ingresos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict); único |
+| `fecha_ingreso` | datetime | no |  |  |
+| `servicio_destino` | varchar | no |  |  |
+| `motivo_consulta` | text | sí |  |  |
+| `cie10_id` | integer | sí |  | FK → `cie10.id` (on delete restrict) |
+| `diagnostico_orden` | varchar | sí |  |  |
+| `horas_ordenadas` | integer | sí |  |  |
+| `fecha_orden_medica` | date | sí |  |  |
+| `ips_ordenadora` | varchar | sí |  |  |
+| `usa_ruta` | tinyint | no | `0` |  |
+| `jornada` | varchar | sí |  |  |
+| `dias` | text | sí |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `updated_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
 
 ## `objetivos`
 
@@ -197,7 +462,7 @@ Tablas: 27
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | integer | no |  | PK, autoincremental |
 | `tipo_documento` | varchar | no |  |  |
-| `cedula` | varchar | no |  | único |
+| `cedula` | varchar | no |  |  |
 | `nombres` | varchar | no |  |  |
 | `apellidos` | varchar | no |  |  |
 | `fecha_nacimiento` | date | no |  |  |
@@ -216,8 +481,13 @@ Tablas: 27
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
 | `deleted_at` | datetime | sí |  |  |
+| `sede_id` | integer | sí |  | FK → `sedes.id` (on delete restrict) |
+| `eps_id` | integer | sí |  | FK → `eps.id` (on delete restrict) |
+| `documento_provisional` | tinyint | no | `0` |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `updated_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
 
-Índices: `(tipo_documento, cedula)`
+Índices: `(tipo_documento, cedula)`, `(apellidos, nombres)`, `único (tipo_documento, cedula)`
 
 ## `parametros`
 
@@ -264,7 +534,7 @@ Tablas: 27
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
 
-Únicos compuestos: `(rol_id, permiso_id)`
+Índices: `único (rol_id, permiso_id)`
 
 ## `permisos`
 
@@ -293,6 +563,27 @@ Tablas: 27
 | `updated_at` | datetime | sí |  |  |
 
 Índices: `(expires_at)`, `(tokenable_type, tokenable_id)`
+
+## `responsables`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `nombre` | varchar | no |  |  |
+| `parentesco` | varchar | no |  |  |
+| `tipo_documento` | varchar | sí |  |  |
+| `numero_documento` | varchar | sí |  |  |
+| `telefono` | varchar | sí |  |  |
+| `correo` | varchar | sí |  |  |
+| `es_firmante` | tinyint | no | `0` |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `updated_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, activo)`
 
 ## `respuestas`
 
@@ -349,12 +640,24 @@ Tablas: 27
 | `updated_at` | datetime | sí |  |  |
 | `deleted_at` | datetime | sí |  |  |
 
+## `tipos_documento`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `codigo` | varchar | no |  | único |
+| `nombre` | varchar | no |  | único |
+| `es_provisional` | tinyint | no | `0` |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
 ## `usuario_sedes`
 
 | Columna | Tipo | Nulo | Default | Detalles |
 | :--- | :--- | :---: | :--- | :--- |
-| `usuario_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
-| `sede_id` | integer | no |  | FK → `sedes.id` (on delete restrict) |
+| `usuario_id` | integer | no |  | PK; FK → `usuarios.id` (on delete restrict) |
+| `sede_id` | integer | no |  | PK; FK → `sedes.id` (on delete restrict) |
 
 ## `usuarios`
 
@@ -377,4 +680,5 @@ Tablas: 27
 | `bloqueado_hasta` | datetime | sí |  |  |
 | `ultimo_acceso_at` | datetime | sí |  |  |
 | `acceso_expira_at` | datetime | sí |  |  |
-
+| `documento_identidad` | varchar | sí |  |  |
+| `profesion` | varchar | sí |  |  |
