@@ -61,11 +61,12 @@ return [
     |
     | Here you may specify the default timezone for your application, which
     | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Avanzar IPS opera en Colombia: las horas de sesion, la ventana de evolucion, el "hoy" de la agenda y los
+    | meses de los reportes son hora local (decision 60, A18). Se puede cambiar con APP_TIMEZONE.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'America/Bogota'),
 
     /*
     |--------------------------------------------------------------------------
