@@ -31,7 +31,7 @@ class HistoriaClinicaController extends Controller
         $hc = HistoriaClinica::where('paciente_id', $paciente->id)->first();
 
         $documentos = $hc ? $this->visibles($request, $hc->documentos()->getQuery())
-            ->with(['formatoVersion.formato:id,codigo,nombre', 'autor:id,nombre'])
+            ->with(['formatoVersion.formato:id,codigo,nombre', 'autor:id,nombre', 'area:id,codigo,nombre'])
             ->withCount('aclaraciones')->orderByDesc('created_at')->orderByDesc('id')->get() : collect();
 
         return response()->json(['data' => [
@@ -47,10 +47,11 @@ class HistoriaClinicaController extends Controller
         $datos = $request->validate([
             'formato' => ['required', 'string', 'max:40'],
             'episodio_id' => ['sometimes', 'nullable', 'integer'],
+            'area_id' => ['sometimes', 'nullable', 'integer'],
             'contenido' => ['present', 'array'],
         ]);
 
-        $documento = $this->servicio->crearDocumento($paciente, $request->user(), $datos['formato'], $datos['episodio_id'] ?? null, $datos['contenido']);
+        $documento = $this->servicio->crearDocumento($paciente, $request->user(), $datos['formato'], $datos['episodio_id'] ?? null, $datos['contenido'], $datos['area_id'] ?? null);
 
         return (new HcDocumentoResource($this->cargar($documento)))->response()->setStatusCode(201);
     }
@@ -106,6 +107,6 @@ class HistoriaClinicaController extends Controller
 
     private function cargar(HcDocumento $documento): HcDocumento
     {
-        return $documento->load(['formatoVersion.formato:id,codigo,nombre', 'autor:id,nombre', 'aclaraciones.autor:id,nombre']);
+        return $documento->load(['formatoVersion.formato:id,codigo,nombre', 'autor:id,nombre', 'area:id,codigo,nombre', 'aclaraciones.autor:id,nombre']);
     }
 }

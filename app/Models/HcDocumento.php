@@ -24,10 +24,13 @@ class HcDocumento extends Model
 
     public const TIPO_INGRESO_CLINICO = 'ingreso_clinico';
 
+    /** Valoracion inicial por area (REH-01): exige `area_id` y es una por episodio y area. */
+    public const TIPO_VALORACION_AREA = 'valoracion_area';
+
     protected $table = 'hc_documentos';
 
     protected $fillable = [
-        'historia_clinica_id', 'paciente_id', 'episodio_id', 'formato_version_id', 'tipo', 'autor_id',
+        'historia_clinica_id', 'paciente_id', 'episodio_id', 'area_id', 'formato_version_id', 'tipo', 'autor_id',
         'estado', 'contenido', 'firmado_at', 'sello', 'firma_hash',
     ];
 
@@ -64,6 +67,11 @@ class HcDocumento extends Model
     public function episodio(): BelongsTo
     {
         return $this->belongsTo(Episodio::class);
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(AreaIntervencion::class, 'area_id');
     }
 
     public function aclaraciones(): HasMany

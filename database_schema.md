@@ -380,8 +380,9 @@ Tablas: 50
 | `firma_hash` | varchar | sí |  |  |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+| `area_id` | integer | sí |  | FK → `areas_intervencion.id` (on delete restrict) |
 
-Índices: `(paciente_id, tipo, estado)`
+Índices: `(episodio_id, tipo, area_id)`, `(paciente_id, tipo, estado)`
 
 ## `hc_notas_aclaracion`
 

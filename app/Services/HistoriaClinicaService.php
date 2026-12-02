@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\AccionAuditoria;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\AreaIntervencion;
 use App\Models\Episodio;
 use App\Models\Formato;
 use App\Models\HcDocumento;
@@ -29,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class HistoriaClinicaService
 {
-    public function crearDocumento(Paciente $paciente, User $autor, string $formatoCodigo, ?int $episodioId, array $contenido): HcDocumento
+    public function crearDocumento(Paciente $paciente, User $autor, string $formatoCodigo, ?int $episodioId, array $contenido, ?int $areaId = null): HcDocumento
     {
         $formato = Formato::where('codigo', $formatoCodigo)->where('activo', true)->first()
             ?? throw new ReglaNegocioException('Formato no encontrado o inactivo.');
@@ -52,13 +53,27 @@ final class HistoriaClinicaService
             throw new ReglaNegocioException('Este formato requiere un episodio abierto del servicio '.$formato->servicio.'.');
         }
 
+        // Valoracion por area (REH-01): exige un area activa; los demas tipos no llevan area.
+        $porArea = $formato->tipo_documento === HcDocumento::TIPO_VALORACION_AREA;
+        if ($porArea && ($areaId === null || ! AreaIntervencion::whereKey($areaId)->where('activo', true)->exists())) {
+            throw ValidationException::withMessages(['area_id' => 'Indique un area de intervencion activa.']);
+        }
+        if (! $porArea && $areaId !== null) {
+            throw ValidationException::withMessages(['area_id' => 'Este formato no se registra por area.']);
+        }
+
         $this->exigirContenido($version->esquema, $contenido, false);
 
-        return DB::transaction(function () use ($paciente, $autor, $formato, $version, $episodio, $contenido): HcDocumento {
+        return DB::transaction(function () use ($paciente, $autor, $formato, $version, $episodio, $contenido, $areaId, $porArea): HcDocumento {
             // Un solo ingreso clinico por paciente (el ingreso administrativo tambien es unico).
             if ($formato->tipo_documento === HcDocumento::TIPO_INGRESO_CLINICO
                 && HcDocumento::where('paciente_id', $paciente->id)->where('tipo', HcDocumento::TIPO_INGRESO_CLINICO)->lockForUpdate()->exists()) {
                 throw new ReglaNegocioException('El paciente ya tiene historia clinica de ingreso. Use una nota de aclaracion o edite el borrador existente.', 409);
+            }
+            // Una valoracion inicial por area en cada episodio (borrador o firmada).
+            if ($porArea && HcDocumento::where('episodio_id', $episodio->id)->where('tipo', HcDocumento::TIPO_VALORACION_AREA)
+                ->where('area_id', $areaId)->lockForUpdate()->exists()) {
+                throw new ReglaNegocioException('El episodio ya tiene valoracion inicial de esta area. Use una nota de aclaracion o edite el borrador existente.', 409);
             }
 
             $hc = HistoriaClinica::firstOrCreate(
@@ -70,6 +85,7 @@ final class HistoriaClinicaService
                 'historia_clinica_id' => $hc->id,
                 'paciente_id' => $paciente->id,
                 'episodio_id' => $episodio?->id,
+                'area_id' => $areaId,
                 'formato_version_id' => $version->id,
                 'tipo' => $formato->tipo_documento,
                 'autor_id' => $autor->id,
@@ -142,10 +158,16 @@ final class HistoriaClinicaService
 
     private static function hashDocumento(HcDocumento $documento, array $sello): string
     {
-        return hash('sha256', json_encode([
+        $partes = [
             $documento->id, $documento->paciente_id, $documento->formato_version_id, $documento->tipo,
             $documento->contenido, $sello,
-        ], JSON_UNESCAPED_UNICODE));
+        ];
+        // El area entra al hash solo si existe, para que los documentos firmados antes de 4b.2 sigan siendo verificables.
+        if ($documento->area_id !== null) {
+            $partes[] = ['area_id' => (int) $documento->area_id];
+        }
+
+        return hash('sha256', json_encode($partes, JSON_UNESCAPED_UNICODE));
     }
 
     private function exigirAutorDeBorrador(HcDocumento $documento, User $autor): void

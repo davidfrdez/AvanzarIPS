@@ -30,6 +30,7 @@ class HcDocumentoResource extends JsonResource
             'id' => $this->id,
             'paciente_id' => $this->paciente_id,
             'episodio_id' => $this->episodio_id,
+            'area' => $this->area_id !== null && $this->area ? ['id' => $this->area->id, 'codigo' => $this->area->codigo, 'nombre' => $this->area->nombre] : null,
             'tipo' => $this->tipo,
             'estado' => $this->estado,
             'formato' => $version?->formato ? ['codigo' => $version->formato->codigo, 'nombre' => $version->formato->nombre] : null,
