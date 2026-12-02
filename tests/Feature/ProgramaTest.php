@@ -242,7 +242,8 @@ class ProgramaTest extends TestCase
         // Otro profesional no ve ni firma el borrador ajeno.
         $otro = $this->usuario('Medico');
         $this->actingAs($otro, 'sanctum')->getJson($this->url("/{$id}"))->assertNotFound();
-        $this->assertSame([], $this->getJson($this->url())->json('data'));
+        // Decision 48: sin asignacion hoy ni programa o valoracion propios, el paciente no esta a su cargo.
+        $this->getJson($this->url())->assertNotFound();
 
         // Coordinador lee pero no escribe; Admision no lee.
         $this->postJson($this->url("/{$id}/firmar"), ['password' => self::CLAVE])->assertNotFound();

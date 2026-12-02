@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ActividadController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuditoriaController;
+use App\Http\Controllers\EvolucionController;
+use App\Http\Controllers\PlantillaEvolucionController;
 use App\Http\Controllers\AutorizacionController;
 use App\Http\Controllers\CronogramaController;
 use App\Http\Controllers\CargasMasivasController;
@@ -174,6 +177,27 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::post('/pacientes/{paciente}/cronogramas/{cronograma}/sesiones', [CronogramaController::class, 'agregarSesion'])->middleware('permiso:cronogramas.gestionar');
     Route::post('/sesiones/{sesion}/cancelar', [CronogramaController::class, 'cancelarSesion'])->middleware('permiso:cronogramas.gestionar');
     Route::post('/sesiones/{sesion}/reprogramar', [CronogramaController::class, 'reprogramarSesion'])->middleware('permiso:cronogramas.gestionar');
+
+    // --- Check-in, asignacion en vivo y agenda (4b.5) ---
+    Route::get('/agenda/tablero', [AgendaController::class, 'tablero'])->middleware('permiso:agenda.checkin,agenda.asignar');
+    Route::get('/agenda/profesionales', [AgendaController::class, 'profesionales'])->middleware('permiso:agenda.asignar');
+    Route::get('/agenda/mia', [AgendaController::class, 'mia'])->middleware('permiso:evoluciones.registrar');
+    Route::post('/sesiones/{sesion}/checkin', [AgendaController::class, 'checkin'])->middleware('permiso:agenda.checkin');
+    Route::post('/sesiones/{sesion}/no-asistio', [AgendaController::class, 'noAsistio'])->middleware('permiso:agenda.checkin');
+    Route::put('/sesiones/{sesion}/asignacion', [AgendaController::class, 'asignar'])->middleware('permiso:agenda.asignar');
+    Route::post('/sesiones/{sesion}/retirar', [AgendaController::class, 'retirar'])->middleware('permiso:agenda.asignar');
+
+    // --- Evolucion por sesion y plantillas (4b.6) ---
+    Route::get('/pacientes/{paciente}/evoluciones', [EvolucionController::class, 'index'])->middleware(['permiso:evoluciones.ver', 'audita:evoluciones']);
+    Route::get('/pacientes/{paciente}/evoluciones/pdf', [EvolucionController::class, 'pdf'])->middleware(['permiso:evoluciones.ver', 'audita:evoluciones', 'throttle:pesado']);
+    Route::get('/evoluciones/{evolucion}', [EvolucionController::class, 'show'])->middleware(['permiso:evoluciones.ver', 'audita:evoluciones']);
+    Route::post('/sesiones/{sesion}/evoluciones', [EvolucionController::class, 'store'])->middleware('permiso:evoluciones.registrar');
+    Route::put('/evoluciones/{evolucion}', [EvolucionController::class, 'update'])->middleware('permiso:evoluciones.registrar');
+    Route::post('/evoluciones/{evolucion}/firmar', [EvolucionController::class, 'firmar'])->middleware(['permiso:evoluciones.registrar', 'throttle:pesado']);
+    Route::post('/evoluciones/{evolucion}/anular', [EvolucionController::class, 'anular'])->middleware(['permiso:evoluciones.registrar', 'throttle:pesado']);
+    Route::get('/plantillas-evolucion', [PlantillaEvolucionController::class, 'index'])->middleware('permiso:evoluciones.registrar,plantillas_evolucion.gestionar');
+    Route::post('/plantillas-evolucion', [PlantillaEvolucionController::class, 'store'])->middleware('permiso:plantillas_evolucion.gestionar');
+    Route::put('/plantillas-evolucion/{plantilla}', [PlantillaEvolucionController::class, 'update'])->middleware('permiso:plantillas_evolucion.gestionar');
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

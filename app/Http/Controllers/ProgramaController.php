@@ -9,6 +9,7 @@ use App\Models\Paciente;
 use App\Models\Programa;
 use App\Models\ProgramaObjetivo;
 use App\Services\ProgramaService;
+use App\Support\AlcanceClinico;
 use App\Support\AlcancePacientes;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +28,7 @@ class ProgramaController extends Controller
 
     public function index(Request $request, Paciente $paciente): JsonResponse
     {
-        AlcancePacientes::exigir($request->user(), $paciente);
+        AlcanceClinico::exigir($request->user(), $paciente);
 
         $programas = Programa::where('paciente_id', $paciente->id)
             ->where(fn ($q) => $q->where('estado', '!=', Programa::BORRADOR)->orWhere('autor_id', $request->user()->id))
@@ -45,6 +46,10 @@ class ProgramaController extends Controller
     public function store(Request $request, Paciente $paciente): JsonResponse
     {
         AlcancePacientes::exigir($request->user(), $paciente);
+        // Decision 48: el primer programa del paciente lo puede iniciar un profesional de la sede; las revisiones, quien lo tiene a cargo.
+        if (AlcanceClinico::esProfesional($request->user()) && Programa::where('paciente_id', $paciente->id)->exists()) {
+            AlcanceClinico::exigir($request->user(), $paciente);
+        }
         $datos = $request->validate($this->reglas() + ['episodio_id' => ['required', 'integer']]);
 
         $programa = $this->servicio->crear($paciente, $request->user(), $datos);
@@ -106,7 +111,7 @@ class ProgramaController extends Controller
 
     private function visible(Request $request, Paciente $paciente, Programa $programa): Programa
     {
-        AlcancePacientes::exigir($request->user(), $paciente);
+        AlcanceClinico::exigir($request->user(), $paciente);
         abort_unless($programa->paciente_id === $paciente->id, 404);
         abort_if(! $programa->estaFirmado() && $programa->autor_id !== $request->user()->id, 404);
 

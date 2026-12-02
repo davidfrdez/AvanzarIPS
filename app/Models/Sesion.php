@@ -8,6 +8,7 @@ use App\Exceptions\ReglaNegocioException;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Sesion de rehabilitacion. Los cambios de estado los hace el servicio; una sesion nunca se borra.
@@ -41,15 +42,26 @@ class Sesion extends Model
 
     protected $fillable = [
         'cronograma_id', 'paciente_id', 'episodio_id', 'sede_id', 'fecha', 'hora_inicio', 'hora_fin', 'estado', 'motivo',
-        'reprogramada_de_id', 'created_by',
+        'reprogramada_de_id', 'created_by', 'llegada_at', 'llegada_por',
     ];
 
     protected function casts(): array
     {
         return [
             'fecha' => 'date', 'cronograma_id' => 'integer', 'paciente_id' => 'integer', 'episodio_id' => 'integer',
-            'sede_id' => 'integer', 'reprogramada_de_id' => 'integer',
+            'sede_id' => 'integer', 'reprogramada_de_id' => 'integer', 'llegada_at' => 'datetime', 'llegada_por' => 'integer',
         ];
+    }
+
+    public function asignacion(): HasOne
+    {
+        return $this->hasOne(Asignacion::class);
+    }
+
+    /** Momento de fin de la sesion (fecha + hora_fin). */
+    public function finAt(): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse($this->fecha->toDateString().' '.$this->hora_fin);
     }
 
     protected static function booted(): void

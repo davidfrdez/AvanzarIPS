@@ -4,7 +4,7 @@
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 55
+Tablas: 59
 
 ## `actividades`
 
@@ -64,6 +64,21 @@ Tablas: 55
 | `activo` | tinyint | no | `1` |  |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+
+## `asignaciones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `sesion_id` | integer | no |  | FK → `sesiones.id` (on delete restrict); único |
+| `profesional_id` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `consultorio_id` | integer | sí |  | FK → `consultorios.id` (on delete restrict) |
+| `grupo` | varchar | sí |  |  |
+| `asignado_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(profesional_id)`
 
 ## `asignaciones_objetivos`
 
@@ -372,6 +387,53 @@ Tablas: 55
 | `nombre` | varchar | no |  | único |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+
+## `evolucion_objetivos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `evolucion_id` | integer | no |  | FK → `evoluciones.id` (on delete restrict) |
+| `programa_objetivo_id` | integer | no |  | FK → `programa_objetivos.id` (on delete restrict) |
+| `objetivo_id` | integer | no |  | FK → `objetivos_rehabilitacion.id` (on delete restrict) |
+| `codigo` | varchar | no |  |  |
+| `descripcion` | text | no |  |  |
+| `apoyo` | varchar | sí |  |  |
+| `actividad` | text | sí |  |  |
+| `logro` | varchar | sí |  |  |
+| `orden` | integer | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `único (evolucion_id, programa_objetivo_id)`
+
+## `evoluciones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `sesion_id` | integer | no |  | FK → `sesiones.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `area_id` | integer | no |  | FK → `areas_intervencion.id` (on delete restrict) |
+| `programa_id` | integer | no |  | FK → `programas.id` (on delete restrict) |
+| `numero_sesion` | integer | sí |  |  |
+| `tipo` | varchar | no | `individual` |  |
+| `sin_novedad` | tinyint | no | `0` |  |
+| `observaciones` | text | sí |  |  |
+| `estado` | varchar | no | `borrador` |  |
+| `autor_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `version` | integer | no | `1` |  |
+| `firmado_at` | datetime | sí |  |  |
+| `sello` | text | sí |  |  |
+| `firma_hash` | varchar | sí |  |  |
+| `anulada_at` | datetime | sí |  |  |
+| `anulada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `motivo_anulacion` | text | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(episodio_id, area_id, numero_sesion)`, `(paciente_id, area_id, estado)`, `(sesion_id, estado)`
 
 ## `formato_versiones`
 
@@ -682,6 +744,22 @@ Tablas: 55
 
 Índices: `(expires_at)`, `(tokenable_type, tokenable_id)`
 
+## `plantillas_evolucion`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `area_id` | integer | sí |  | FK → `areas_intervencion.id` (on delete restrict) |
+| `objetivo_id` | integer | sí |  | FK → `objetivos_rehabilitacion.id` (on delete restrict) |
+| `nombre` | varchar | no |  |  |
+| `texto` | text | no |  |  |
+| `activo` | tinyint | no | `1` |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(area_id, objetivo_id, activo)`
+
 ## `programa_objetivos`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -803,6 +881,8 @@ Tablas: 55
 | `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+| `llegada_at` | datetime | sí |  |  |
+| `llegada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
 
 Índices: `(cronograma_id, estado)`, `(fecha, sede_id, estado)`, `(paciente_id, fecha)`
 

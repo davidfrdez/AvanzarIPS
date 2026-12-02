@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
  * - `hc_documentos`: sin UPDATE de documentos firmados y sin DELETE (HC-03).
  * - `hc_notas_aclaracion` y `escalas_aplicadas`: sin UPDATE ni DELETE.
  * - `programas` y `programa_objetivos`: lo firmado no cambia (salvo vigente -> reemplazado) y nada se borra.
+ * - `evoluciones` y `evolucion_objetivos`: lo firmado no cambia (salvo firmada -> anulada) y nada se borra.
  * Complementa el bloqueo de Eloquent: tambien frena SQL directo. Es una accion deliberada del operador
  * (en MySQL requiere privilegio TRIGGER y, con binlog activo, puede requerir log_bin_trust_function_creators).
  * Recomendado ademas: revocar UPDATE/DELETE sobre esas tablas al usuario de BD de la aplicacion.
@@ -38,6 +39,11 @@ class ProtegerAuditoria extends Command
         'programas_no_delete' => ['DELETE', 'programas', null, 'Programa no eliminable'],
         'programa_objetivos_firmado_no_update' => ['UPDATE', 'programa_objetivos', "(SELECT estado FROM programas WHERE id = OLD.programa_id) <> 'borrador'", 'Objetivos de programa firmado inmodificables'],
         'programa_objetivos_firmado_no_delete' => ['DELETE', 'programa_objetivos', "(SELECT estado FROM programas WHERE id = OLD.programa_id) <> 'borrador'", 'Objetivos de programa firmado inmodificables'],
+        // Evoluciones (4b.6): una firmada solo pasa a anulada; una anulada no cambia; nada se borra.
+        'evoluciones_firmada_no_update' => ['UPDATE', 'evoluciones', "OLD.estado = 'anulada' OR (OLD.estado = 'firmada' AND NEW.estado <> 'anulada')", 'Evolucion firmada inmodificable'],
+        'evoluciones_no_delete' => ['DELETE', 'evoluciones', null, 'Evolucion no eliminable'],
+        'evolucion_objetivos_firmada_no_update' => ['UPDATE', 'evolucion_objetivos', "(SELECT estado FROM evoluciones WHERE id = OLD.evolucion_id) <> 'borrador'", 'Objetivos de evolucion firmada inmodificables'],
+        'evolucion_objetivos_firmada_no_delete' => ['DELETE', 'evolucion_objetivos', "(SELECT estado FROM evoluciones WHERE id = OLD.evolucion_id) <> 'borrador'", 'Objetivos de evolucion firmada inmodificables'],
     ];
 
     public function handle(): int
@@ -70,7 +76,7 @@ class ProtegerAuditoria extends Command
 
         $this->info($this->option('quitar')
             ? 'Protección retirada.'
-            : 'Protección activa: auditoría, documentos de HC firmados, notas de aclaración, escalas y programas firmados bloqueados en la base de datos.');
+            : 'Protección activa: auditoría, documentos de HC firmados, notas de aclaración, escalas, programas y evoluciones firmados bloqueados en la base de datos.');
 
         return self::SUCCESS;
     }

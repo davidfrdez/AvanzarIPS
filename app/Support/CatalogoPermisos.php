@@ -61,6 +61,11 @@ final class CatalogoPermisos
         'programas.registrar' => ['Registrar programas', 'Escribir, firmar y revisar el programa de rehabilitacion'],
         'autorizaciones.gestionar' => ['Gestionar autorizaciones', 'Registrar, corregir y anular autorizaciones de horas de la EPS'],
         'cronogramas.gestionar' => ['Gestionar cronogramas', 'Crear y regenerar cronogramas mensuales; agregar, cancelar y reprogramar sesiones'],
+        'agenda.checkin' => ['Registrar llegada', 'Marcar la llegada (check-in) o la inasistencia de los citados del dia'],
+        'agenda.asignar' => ['Asignar agenda', 'Asignar, mover y retirar pacientes del dia a profesional, consultorio y grupo'],
+        'evoluciones.ver' => ['Ver evoluciones', 'Consultar evoluciones de sesion y su PDF F-GDG-020 (lectura auditada)'],
+        'evoluciones.registrar' => ['Registrar evoluciones', 'Escribir, firmar y anular las evoluciones propias de las sesiones asignadas'],
+        'plantillas_evolucion.gestionar' => ['Gestionar plantillas de evolucion', 'Crear y editar los textos con campos por objetivo o area'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -93,11 +98,12 @@ final class CatalogoPermisos
             'roles.ver', 'objetivos.ver', 'objetivos.gestionar', 'especialidades.gestionar',
             'pacientes.ver', 'pacientes.carga_masiva', 'dashboards.ver', 'datos.exportar',
             'catalogos.gestionar', 'parametros.ver', 'formatos.gestionar', 'consentimientos.gestionar',
-            'programas.ver',
+            'programas.ver', 'plantillas_evolucion.gestionar',
         ],
         'Admision' => [
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
             'ingresos.gestionar', 'episodios.gestionar', 'consentimientos.ver', 'consentimientos.registrar',
+            'agenda.checkin',
         ],
         'Coordinador' => [
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
@@ -105,14 +111,14 @@ final class CatalogoPermisos
             'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'objetivos.gestionar', 'terapias.ver',
             'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver', 'programas.ver',
             // Propuesta del plan 4b (a validar): la coordinacion arma cronogramas y registra autorizaciones.
-            'autorizaciones.gestionar', 'cronogramas.gestionar',
+            'autorizaciones.gestionar', 'cronogramas.gestionar', 'agenda.checkin', 'agenda.asignar', 'evoluciones.ver',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'pacientes.crear',
             'objetivos.ver', 'terapias.ver', 'terapias.registrar', 'terapias.firmar', 'terapias.notas_libres',
             'clinica.ver', 'clinica.registrar', 'hc.ver', 'hc.registrar', 'hc.firmar', 'consentimientos.ver',
-            'programas.ver', 'programas.registrar',
+            'programas.ver', 'programas.registrar', 'evoluciones.ver', 'evoluciones.registrar', 'plantillas_evolucion.gestionar',
         ],
         'Especialista' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'clinica.ver', 'clinica.registrar',
@@ -123,7 +129,7 @@ final class CatalogoPermisos
             'autorizaciones.gestionar',
         ],
         'Auditor' => [
-            'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver',
+            'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver', 'evoluciones.ver',
         ],
     ];
 }
