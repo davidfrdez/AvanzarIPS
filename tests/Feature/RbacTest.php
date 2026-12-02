@@ -28,6 +28,8 @@ class RbacTest extends TestCase
         'GET api/areas-intervencion', 'GET api/canales-aprendizaje', 'GET api/niveles-funcionalidad', 'GET api/modalidades-horas', 'GET api/consultorios',
         // Dashboard: autenticado; cada bloque se filtra por permiso dentro del controlador.
         'GET api/dashboard/metrics',
+        // Portal externo (Etapa 5): activacion publica con el codigo de la invitacion (throttle 5/min).
+        'POST api/portal/activar',
     ];
 
     protected function setUp(): void

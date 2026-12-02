@@ -21,6 +21,7 @@ final class UserService
      */
     public function createUser(array $data, ?User $actor = null): User
     {
+        $this->exigirNoRolPortal(Rol::findOrFail((int) $data['rol_id']));
         $this->exigirNoEscalar($actor, Rol::findOrFail((int) $data['rol_id']));
 
         return DB::transaction(function () use ($data): User {
@@ -55,6 +56,8 @@ final class UserService
         $this->exigirNoEscalar($actor, $user->loadMissing('rol')->rol, 'modificar a');
 
         if (isset($data['rol_id']) && (int) $data['rol_id'] !== $user->rol_id) {
+            $this->exigirNoRolPortal($user->rol);
+            $this->exigirNoRolPortal(Rol::findOrFail((int) $data['rol_id']));
             $this->exigirNoEscalar($actor, Rol::findOrFail((int) $data['rol_id']));
             $this->exigirNoUltimoGestor($user, 'cambiar el rol de');
             $this->exigirNoSiMismo($user, $actor, 'cambiar el rol de');
@@ -229,6 +232,14 @@ final class UserService
                 "No puedes {$verbo} el último usuario activo que puede gestionar roles; la plataforma quedaría sin administración.",
                 422
             );
+        }
+    }
+
+    /** El rol Portal (externo) solo se asigna por invitacion desde la ficha del paciente, nunca desde Usuarios. */
+    private function exigirNoRolPortal(?Rol $rol): void
+    {
+        if ($rol !== null && $rol->nombre === \App\Support\CatalogoPermisos::ROL_PORTAL) {
+            throw new ReglaNegocioException('El rol Portal no se asigna ni se cambia desde Usuarios: se gestiona con la invitación al portal desde la ficha del paciente.', 422);
         }
     }
 

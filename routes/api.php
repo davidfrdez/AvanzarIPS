@@ -37,6 +37,9 @@ use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteImportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfController;
+use App\Http\Controllers\PortalAccesoController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PqrsController;
 use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\RespuestaController;
@@ -59,6 +62,9 @@ Route::post('/password/validate', [PasswordResetController::class, 'validateCode
     ->middleware('throttle:10,1');
 Route::post('/password/reset', [PasswordResetController::class, 'resetPassword'])
     ->middleware('throttle:5,1');
+
+// Portal externo (Etapa 5): activacion de la cuenta con el codigo de la invitacion.
+Route::post('/portal/activar', [PortalController::class, 'activar'])->middleware('throttle:5,1');
 
 // ---------------------------------------------------
 // RUTAS PROTEGIDAS (Requieren token Sanctum)
@@ -226,6 +232,29 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::get('/reportes/planilla', [ReporteController::class, 'planilla'])->middleware(['permiso:reportes.horas', 'throttle:pesado']);
     Route::get('/reportes/indicadores', [ReporteController::class, 'indicadores'])->middleware(['permiso:dashboards.ver', 'throttle:pesado']);
     Route::get('/reportes/indicadores/excel', [ReporteController::class, 'indicadoresExcel'])->middleware(['permiso:dashboards.ver', 'throttle:pesado']);
+
+    // --- Portal externo (Etapa 5, decision 69): lecturas del acceso vigente y PQRS propias ---
+    Route::middleware('permiso:portal.usar')->group(function (): void {
+        Route::get('/portal/pacientes', [PortalController::class, 'pacientes']);
+        Route::get('/portal/pacientes/{paciente}/citas', [PortalController::class, 'citas'])->whereNumber('paciente');
+        Route::get('/portal/pacientes/{paciente}/consentimientos', [PortalController::class, 'consentimientos'])->whereNumber('paciente');
+        Route::get('/portal/pacientes/{paciente}/consentimientos/{consentimiento}/pdf', [PortalController::class, 'consentimientoPdf'])
+            ->whereNumber(['paciente', 'consentimiento']);
+        Route::post('/portal/pacientes/{paciente}/pqrs', [PortalController::class, 'radicarPqrs'])->whereNumber('paciente')->middleware('throttle:10,1');
+        Route::get('/portal/pqrs', [PortalController::class, 'misPqrs']);
+        Route::get('/portal/pqrs/{pqrs}', [PortalController::class, 'verPqrs']);
+    });
+    // Accesos al portal desde la ficha del paciente (Admision).
+    Route::get('/pacientes/{paciente}/portal-accesos', [PortalAccesoController::class, 'index'])->middleware(['permiso:portal.gestionar', 'audita:portal_accesos']);
+    Route::post('/pacientes/{paciente}/portal-accesos', [PortalAccesoController::class, 'store'])->middleware(['permiso:portal.gestionar', 'throttle:pesado']);
+    Route::post('/portal-accesos/{acceso}/reenviar', [PortalAccesoController::class, 'reenviar'])->middleware(['permiso:portal.gestionar', 'throttle:pesado']);
+    Route::post('/portal-accesos/{acceso}/revocar', [PortalAccesoController::class, 'revocar'])->middleware('permiso:portal.gestionar');
+    // Bandeja interna de PQRS.
+    Route::get('/pqrs', [PqrsController::class, 'index'])->middleware(['permiso:pqrs.gestionar', 'audita:pqrs']);
+    Route::get('/pqrs/{pqrs}', [PqrsController::class, 'show'])->middleware(['permiso:pqrs.gestionar', 'audita:pqrs']);
+    Route::post('/pqrs/{pqrs}/tramitar', [PqrsController::class, 'tramitar'])->middleware('permiso:pqrs.gestionar');
+    Route::post('/pqrs/{pqrs}/responder', [PqrsController::class, 'responder'])->middleware('permiso:pqrs.gestionar');
+    Route::post('/pqrs/{pqrs}/cerrar', [PqrsController::class, 'cerrar'])->middleware('permiso:pqrs.gestionar');
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

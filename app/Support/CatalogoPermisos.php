@@ -71,6 +71,10 @@ final class CatalogoPermisos
         'citas_consulta.gestionar' => ['Gestionar citas de consulta', 'Programar, confirmar, cancelar, reprogramar y marcar inasistencia en consulta externa; descartar controles'],
         'ordenes_programa.registrar' => ['Ordenar programa', 'Crear y anular ordenes de remision a rehabilitacion desde la consulta propia firmada'],
         'reportes.horas' => ['Reporte de horas', 'Horas por paciente y mes y planilla mensual de asistencia por EPS'],
+        // Etapa 5 — portal externo
+        'portal.usar' => ['Usar el portal', 'Entrar al portal de pacientes y responsables (solo ve los pacientes con acceso vigente)'],
+        'portal.gestionar' => ['Gestionar accesos al portal', 'Invitar, reenviar la invitacion y revocar accesos de responsables y pacientes al portal'],
+        'pqrs.gestionar' => ['Gestionar PQRS', 'Tramitar, responder y cerrar las PQRS radicadas desde el portal'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -82,8 +86,11 @@ final class CatalogoPermisos
     /** Roles de sistema: no se eliminan ni se renombran. */
     public const ROLES_SISTEMA = [
         'Administrador', 'Medico', 'Coordinador', 'Superadmin',
-        'Admision', 'Facturacion', 'Auditor', 'Especialista', 'SuperadminTemporal',
+        'Admision', 'Facturacion', 'Auditor', 'Especialista', 'SuperadminTemporal', 'Portal',
     ];
+
+    /** Rol de los usuarios externos del portal (Etapa 5): no se asigna desde Usuarios, solo por invitacion. */
+    public const ROL_PORTAL = 'Portal';
 
     /** Rol con TODOS los permisos del catalogo (el seeder los sincroniza en cada ejecucion). */
     public const ROL_ACCESO_TOTAL = 'SuperadminTemporal';
@@ -109,6 +116,8 @@ final class CatalogoPermisos
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
             'ingresos.gestionar', 'episodios.gestionar', 'consentimientos.ver', 'consentimientos.registrar',
             'agenda.checkin', 'citas_consulta.ver', 'citas_consulta.gestionar',
+            // Etapa 5 (E1): admision invita al responsable o al paciente adulto.
+            'portal.gestionar',
         ],
         'Coordinador' => [
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
@@ -119,6 +128,8 @@ final class CatalogoPermisos
             'autorizaciones.gestionar', 'cronogramas.gestionar', 'agenda.checkin', 'agenda.asignar', 'evoluciones.ver',
             // Plan 4c (a validar): ve citas de consulta y horas del mes.
             'citas_consulta.ver', 'reportes.horas',
+            // Plan 5 (a validar, A26): la coordinacion tramita las PQRS de su sede.
+            'pqrs.gestionar',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [
@@ -139,5 +150,7 @@ final class CatalogoPermisos
         'Auditor' => [
             'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver', 'evoluciones.ver',
         ],
+        // Externo: solo su portal. Sin sedes, por lo que los alcances internos no le devuelven nada.
+        'Portal' => ['portal.usar'],
     ];
 }

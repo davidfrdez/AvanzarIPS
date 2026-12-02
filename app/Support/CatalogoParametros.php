@@ -30,6 +30,8 @@ final class CatalogoParametros
         'rehabilitacion.max_objetivos_por_area' =>['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
         'consulta.duracion_cita_min' => ['tipo' => 'int', 'min' => 10, 'max' => 120, 'defecto' => 30, 'grupo' => 'consulta', 'descripcion' => 'A VALIDAR (4c.1): duracion de una cita de consulta externa (minutos)'],
         'consulta.meses_control_sugerido' => ['tipo' => 'int', 'min' => 1, 'max' => 12, 'defecto' => 3, 'grupo' => 'consulta', 'descripcion' => 'A VALIDAR (reunion 2: controles cada 3 a 6 meses): meses desde la consulta hasta el control sugerido'],
+        'portal.invitacion_horas' => ['tipo' => 'int', 'min' => 1, 'max' => 168, 'defecto' => 72, 'grupo' => 'portal', 'descripcion' => 'A VALIDAR (Etapa 5): horas de validez del codigo de invitacion al portal'],
+        'pqrs.dias_habiles_respuesta' => ['tipo' => 'int', 'min' => 1, 'max' => 30, 'defecto' => 15, 'grupo' => 'portal', 'descripcion' => 'A VALIDAR juridicamente (Etapa 5): dias habiles (lunes a viernes, sin festivos A13) para responder una PQRS'],
         'consentimientos.edad_mayoria' => ['tipo' => 'int', 'min' => 14, 'max' => 21, 'defecto' => 18, 'grupo' => 'consentimientos', 'descripcion' => 'A VALIDAR (PAC-08): edad desde la cual el paciente firma sus consentimientos; por debajo firma su responsable'],
     ];
 }

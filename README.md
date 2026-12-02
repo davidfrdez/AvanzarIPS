@@ -1,9 +1,9 @@
 # API Avanzar IPS — Guía para el frontend
 
 **Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
-**Estado:** en desarrollo (Etapa 3 cerrada; bloques 4a y 4b aprobados; bloque 4c terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
+**Estado:** en desarrollo (Etapas 3 y 4 cerradas; Etapa 5, portal externo, terminada y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
-- Especificación vigente (bloque 4c): [`docs/openapi-etapa4c.json`](docs/openapi-etapa4c.json) (OpenAPI 3.1). Las anteriores quedan como referencia histórica: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json), [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json) y [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json).
+- Especificación vigente (Etapa 5): [`docs/openapi-etapa5.json`](docs/openapi-etapa5.json) (OpenAPI 3.1). Las anteriores quedan como referencia histórica: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json), [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json), [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json) y [`docs/openapi-etapa4c.json`](docs/openapi-etapa4c.json).
 - Zona horaria: `APP_TIMEZONE` (por defecto `America/Bogota`). Las fechas "de hoy" de agenda, citas y reportes usan esa zona.
 - Documentación en vivo (solo `APP_ENV=local`): `/docs`, que genera Scramble.
 - Instalación y operación: `documentation/11-guia-instalacion.md`, en el repositorio de documentación del proyecto.
@@ -67,7 +67,7 @@ Flujo de 3 pasos. El código caduca y admite un número limitado de intentos (ve
 
 ---
 
-> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; la rehabilitación nueva (bloque 4b) y la consulta externa (bloque 4c) usan tablas propias y no los modifican. La fuente de verdad es `docs/openapi-etapa4c.json`.
+> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; la rehabilitación nueva (bloque 4b) y la consulta externa (bloque 4c) usan tablas propias y no los modifican. La fuente de verdad es `docs/openapi-etapa5.json`.
 
 ## 👥 Usuarios, roles y catálogos
 
@@ -278,6 +278,29 @@ La consulta se edita y firma con las rutas de historia clínica (`PUT /api/pacie
 | `GET` | `/api/reportes/indicadores/excel?...` | `dashboards.ver` y `datos.exportar` |
 
 Hora realizada = sesión con evolución firmada (1 sesión = 1 hora, provisional, A12). El CUPS es el que tiene cada autorización (N3). Los indicadores son cifras base, sin porcentajes ni rangos 100/80/50 (N4). La planilla no reemplaza el archivo RIPS (N2). Cada descarga queda auditada (`EXPORTAR`), sin datos personales en el detalle.
+
+## 🌐 Etapa 5: portal externo (pacientes y responsables)
+
+Detalle completo en `docs/openapi-etapa5.json`. Decisión 69: Admisión invita, el portal solo muestra consentimientos (no la HC), las PQRS tienen radicado y flujo, y WhatsApp queda fuera.
+
+- **Cuentas:** son filas de `usuarios` con el rol `Portal` (permiso único `portal.usar`) y **sin sedes**, así que ninguna consulta interna les devuelve pacientes. El rol Portal no se asigna ni se cambia desde Usuarios. Un correo de usuario interno no se reutiliza (409).
+- **Acceso:** `portal_accesos` une la cuenta con un paciente (`responsable_id` nulo = el propio paciente adulto, según `consentimientos.edad_mayoria`). Se valida en cada lectura: acceso `activo` y, si es de un responsable, responsable activo en la ficha. Revocar el último acceso desactiva la cuenta y cierra sus sesiones. Los accesos no se borran.
+- **Invitación:** código de 8 caracteres (solo su hash) con vigencia `portal.invitacion_horas` (72, A VALIDAR) e intentos `seguridad.otp_max_intentos`. El correo lleva solo el código y el enlace a `/portal/activar`.
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `POST` | `/api/portal/activar` (`{correo, codigo, password, password_confirmation}`) | público, 5/min; respuesta idéntica ante cualquier fallo |
+| `GET` / `POST` | `/api/pacientes/{paciente}/portal-accesos` (`{responsable_id?}`) | `portal.gestionar` (Admisión), alcance por sede |
+| `POST` | `/api/portal-accesos/{acceso}/reenviar`, `/revocar` (`{motivo}`) | `portal.gestionar` |
+| `GET` | `/api/portal/pacientes` | `portal.usar` (documento enmascarado) |
+| `GET` | `/api/portal/pacientes/{p}/citas` | `portal.usar`: sesiones `programada` y citas de consulta abiertas desde hoy, **sin motivo** |
+| `GET` | `/api/portal/pacientes/{p}/consentimientos`, `.../{c}/pdf` | `portal.usar`: solo los firmados (o revocados) por la misma persona del acceso |
+| `POST` | `/api/portal/pacientes/{p}/pqrs` (`{tipo, asunto, descripcion}`) | `portal.usar`, 10/min |
+| `GET` | `/api/portal/pqrs`, `/api/portal/pqrs/{pqrs}` | `portal.usar`: solo las propias, sin la nota interna |
+| `GET` | `/api/pqrs?estado=abiertas\|recibida\|en_tramite\|respondida\|cerrada&vencidas=1`, `/api/pqrs/{pqrs}` | `pqrs.gestionar` (Coordinador, propuesta A26) |
+| `POST` | `/api/pqrs/{pqrs}/tramitar` (`{nota?}`), `/responder` (`{respuesta}`), `/cerrar` | `pqrs.gestionar` |
+
+PQRS: radicado `PQRS-AAAA-NNNNNN`, tipos petición/queja/reclamo/sugerencia/felicitación, flujo `recibida → en_tramite → respondida → cerrada`. Vence a los `pqrs.dias_habiles_respuesta` días hábiles (15, A VALIDAR jurídicamente; lunes a viernes, **sin descontar festivos**, A13). Lo radicado y la respuesta no se modifican; nada se borra. Cada lectura del portal queda auditada (`CONSULTAR`). El dashboard suma el bloque `pqrs` (abiertas y vencidas) para quien tiene `pqrs.gestionar`.
 
 ### 📥 Cargas masivas por Excel
 

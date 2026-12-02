@@ -9,6 +9,7 @@ use App\Models\Cita;
 use App\Models\CitaConsulta;
 use App\Models\ControlConsulta;
 use App\Models\Paciente;
+use App\Models\Pqrs;
 use App\Models\Sesion;
 use App\Support\AlcancePacientes;
 use App\Models\Terapia;
@@ -73,6 +74,15 @@ class DashboardController extends Controller
                     ->whereIn('estado', CitaConsulta::VIGENTES)->count(),
                 'controles_vencidos' => AlcancePacientes::filtrarPorPaciente(ControlConsulta::query(), $usuario)
                     ->where('estado', ControlConsulta::PENDIENTE)->whereDate('fecha_sugerida', '<', $ahora->toDateString())->count(),
+            ];
+        }
+
+        // Etapa 5: PQRS abiertas y vencidas dentro del alcance por sede (sin contenido de la PQRS).
+        if ($usuario->tienePermiso('pqrs.gestionar')) {
+            $base = fn () => AlcancePacientes::filtrarPorPaciente(Pqrs::query(), $usuario)->whereIn('estado', Pqrs::ABIERTAS);
+            $bloques['pqrs'] = [
+                'abiertas' => $base()->count(),
+                'vencidas' => $base()->whereDate('vence_el', '<', $ahora->toDateString())->count(),
             ];
         }
 

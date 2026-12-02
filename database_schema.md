@@ -4,7 +4,7 @@
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 62
+Tablas: 65
 
 ## `actividades`
 
@@ -827,6 +827,67 @@ Tablas: 62
 | `updated_at` | datetime | sí |  |  |
 
 Índices: `(area_id, objetivo_id, activo)`
+
+## `portal_accesos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `usuario_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `responsable_id` | integer | sí |  | FK → `responsables.id` (on delete restrict) |
+| `estado` | varchar | no | `invitado` |  |
+| `invitado_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `invitado_at` | datetime | sí |  |  |
+| `activado_at` | datetime | sí |  |  |
+| `revocado_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `revocado_at` | datetime | sí |  |  |
+| `motivo_revocacion` | text | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(paciente_id, estado)`, `(usuario_id, estado)`
+
+## `portal_invitaciones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `usuario_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `codigo_hash` | varchar | no |  |  |
+| `expira_at` | datetime | no |  |  |
+| `intentos` | integer | no | `0` |  |
+| `usada_at` | datetime | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(usuario_id, usada_at)`
+
+## `pqrs`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `radicado` | varchar | no |  | único |
+| `tipo` | varchar | no |  |  |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `usuario_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `asunto` | varchar | no |  |  |
+| `descripcion` | text | no |  |  |
+| `estado` | varchar | no | `recibida` |  |
+| `vence_el` | date | no |  |  |
+| `tramitada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `tramitada_at` | datetime | sí |  |  |
+| `nota_tramite` | text | sí |  |  |
+| `respuesta` | text | sí |  |  |
+| `respondida_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `respondida_at` | datetime | sí |  |  |
+| `cerrada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `cerrada_at` | datetime | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(estado, vence_el)`, `(paciente_id, created_at)`, `(usuario_id)`
 
 ## `programa_objetivos`
 
