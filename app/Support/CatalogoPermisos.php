@@ -56,6 +56,9 @@ final class CatalogoPermisos
         'consentimientos.ver' => ['Ver consentimientos', 'Consultar consentimientos registrados y su PDF (lectura auditada)'],
         'consentimientos.registrar' => ['Registrar consentimientos', 'Capturar la firma del paciente o responsable, registrar "no firma" y revocar'],
         'consentimientos.gestionar' => ['Gestionar plantillas de consentimiento', 'Cargar y publicar versiones del texto entregado por la institucion'],
+        // Rehabilitacion (4b)
+        'programas.ver' => ['Ver programas', 'Consultar el programa de rehabilitacion del paciente y su PDF (lectura auditada)'],
+        'programas.registrar' => ['Registrar programas', 'Escribir, firmar y revisar el programa de rehabilitacion'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -88,6 +91,7 @@ final class CatalogoPermisos
             'roles.ver', 'objetivos.ver', 'objetivos.gestionar', 'especialidades.gestionar',
             'pacientes.ver', 'pacientes.carga_masiva', 'dashboards.ver', 'datos.exportar',
             'catalogos.gestionar', 'parametros.ver', 'formatos.gestionar', 'consentimientos.gestionar',
+            'programas.ver',
         ],
         'Admision' => [
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
@@ -97,23 +101,24 @@ final class CatalogoPermisos
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
             // objetivos.gestionar: N12 (quien gestiona el catalogo) sigue pendiente; propuesta del plan 4b.
             'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'objetivos.gestionar', 'terapias.ver',
-            'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver',
+            'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver', 'programas.ver',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'pacientes.crear',
             'objetivos.ver', 'terapias.ver', 'terapias.registrar', 'terapias.firmar', 'terapias.notas_libres',
             'clinica.ver', 'clinica.registrar', 'hc.ver', 'hc.registrar', 'hc.firmar', 'consentimientos.ver',
+            'programas.ver', 'programas.registrar',
         ],
         'Especialista' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'clinica.ver', 'clinica.registrar',
             'hc.ver', 'hc.registrar', 'hc.firmar', 'consentimientos.ver',
         ],
         'Facturacion' => [
-            'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar',
+            'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar', 'programas.ver',
         ],
         'Auditor' => [
-            'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver',
+            'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver',
         ],
     ];
 }

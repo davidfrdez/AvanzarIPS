@@ -4,7 +4,7 @@
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 50
+Tablas: 52
 
 ## `actividades`
 
@@ -640,6 +640,49 @@ Tablas: 50
 | `updated_at` | datetime | sí |  |  |
 
 Índices: `(expires_at)`, `(tokenable_type, tokenable_id)`
+
+## `programa_objetivos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `programa_id` | integer | no |  | FK → `programas.id` (on delete restrict) |
+| `area_id` | integer | no |  | FK → `areas_intervencion.id` (on delete restrict) |
+| `objetivo_id` | integer | no |  | FK → `objetivos_rehabilitacion.id` (on delete restrict) |
+| `codigo` | varchar | no |  |  |
+| `descripcion` | text | no |  |  |
+| `orden` | integer | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(programa_id, area_id, orden)`, `único (programa_id, objetivo_id)`
+
+## `programas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `version` | integer | no |  |  |
+| `programa_anterior_id` | integer | sí |  | FK → `programas.id` (on delete restrict) |
+| `estado` | varchar | no | `borrador` |  |
+| `modalidad_id` | integer | sí |  | FK → `modalidades_horas.id` (on delete restrict) |
+| `canal_id` | integer | sí |  | FK → `canales_aprendizaje.id` (on delete restrict) |
+| `nivel_funcionalidad_id` | integer | sí |  | FK → `niveles_funcionalidad.id` (on delete restrict) |
+| `observaciones` | text | sí |  |  |
+| `autor_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `resumen` | text | sí |  |  |
+| `vigente_desde` | date | sí |  |  |
+| `revisar_en` | date | sí |  |  |
+| `firmado_at` | datetime | sí |  |  |
+| `sello` | text | sí |  |  |
+| `firma_hash` | varchar | sí |  |  |
+| `reemplazado_at` | datetime | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `único (episodio_id, version)`, `(paciente_id, estado)`
 
 ## `responsables`
 

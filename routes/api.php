@@ -30,6 +30,7 @@ use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteImportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfController;
+use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\RespuestaController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\TerapiaController;
@@ -143,6 +144,15 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
     Route::post('/pacientes/{paciente}/hc-documentos/{documento}/aclaraciones', [HistoriaClinicaController::class, 'aclarar'])
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
+
+    // --- Programa de rehabilitacion por paciente (4b.3) ---
+    Route::get('/pacientes/{paciente}/programas', [ProgramaController::class, 'index'])->middleware(['permiso:programas.ver', 'audita:programas']);
+    Route::get('/pacientes/{paciente}/programas/{programa}', [ProgramaController::class, 'show'])->middleware(['permiso:programas.ver', 'audita:programas']);
+    Route::get('/pacientes/{paciente}/programas/{programa}/pdf', [ProgramaController::class, 'pdf'])->middleware(['permiso:programas.ver', 'audita:programas']);
+    Route::post('/pacientes/{paciente}/programas', [ProgramaController::class, 'store'])->middleware('permiso:programas.registrar');
+    Route::put('/pacientes/{paciente}/programas/{programa}', [ProgramaController::class, 'update'])->middleware('permiso:programas.registrar');
+    Route::post('/pacientes/{paciente}/programas/{programa}/firmar', [ProgramaController::class, 'firmar'])
+        ->middleware(['permiso:programas.registrar', 'throttle:pesado']);
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

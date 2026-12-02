@@ -24,7 +24,8 @@ final class CatalogoParametros
         'agenda.minutos_habilitacion_evolucion' => ['tipo' => 'int', 'min' => 0, 'max' => 45, 'defecto' => 15, 'grupo' => 'agenda', 'descripcion' => 'PENDIENTE N7 (5 o 15): minutos antes del fin de la sesion en que se habilita la evolucion'],
         'agenda.capacidad_consultorio_min' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 3, 'grupo' => 'agenda', 'descripcion' => 'Pacientes minimos por consultorio'],
         'agenda.capacidad_consultorio_max' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 7, 'grupo' => 'agenda', 'descripcion' => 'Pacientes maximos recomendados por consultorio'],
-        'rehabilitacion.max_objetivos_por_area' => ['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
+        'rehabilitacion.meses_revision_programa' => ['tipo' => 'int', 'min' => 1, 'max' => 24, 'defecto' => 6, 'grupo' => 'rehabilitacion', 'descripcion' => 'Meses desde la firma hasta la revision sugerida del programa (reunion 2: ~6 meses)'],
+        'rehabilitacion.max_objetivos_por_area' =>['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
         'consentimientos.edad_mayoria' => ['tipo' => 'int', 'min' => 14, 'max' => 21, 'defecto' => 18, 'grupo' => 'consentimientos', 'descripcion' => 'A VALIDAR (PAC-08): edad desde la cual el paciente firma sus consentimientos; por debajo firma su responsable'],
     ];
 }

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  * - `auditoria_cambios`: sin UPDATE ni DELETE.
  * - `hc_documentos`: sin UPDATE de documentos firmados y sin DELETE (HC-03).
  * - `hc_notas_aclaracion` y `escalas_aplicadas`: sin UPDATE ni DELETE.
+ * - `programas` y `programa_objetivos`: lo firmado no cambia (salvo vigente -> reemplazado) y nada se borra.
  * Complementa el bloqueo de Eloquent: tambien frena SQL directo. Es una accion deliberada del operador
  * (en MySQL requiere privilegio TRIGGER y, con binlog activo, puede requerir log_bin_trust_function_creators).
  * Recomendado ademas: revocar UPDATE/DELETE sobre esas tablas al usuario de BD de la aplicacion.
@@ -32,6 +33,11 @@ class ProtegerAuditoria extends Command
         'hc_notas_aclaracion_no_delete' => ['DELETE', 'hc_notas_aclaracion', null, 'Nota de aclaracion inmodificable'],
         'escalas_aplicadas_no_update' => ['UPDATE', 'escalas_aplicadas', null, 'Escala firmada inmodificable'],
         'escalas_aplicadas_no_delete' => ['DELETE', 'escalas_aplicadas', null, 'Escala firmada inmodificable'],
+        // Programas (4b.3): un vigente solo puede pasar a reemplazado; un reemplazado no cambia; nada se borra.
+        'programas_firmado_no_update' => ['UPDATE', 'programas', "OLD.estado = 'reemplazado' OR (OLD.estado = 'vigente' AND NEW.estado <> 'reemplazado')", 'Programa firmado inmodificable'],
+        'programas_no_delete' => ['DELETE', 'programas', null, 'Programa no eliminable'],
+        'programa_objetivos_firmado_no_update' => ['UPDATE', 'programa_objetivos', "(SELECT estado FROM programas WHERE id = OLD.programa_id) <> 'borrador'", 'Objetivos de programa firmado inmodificables'],
+        'programa_objetivos_firmado_no_delete' => ['DELETE', 'programa_objetivos', "(SELECT estado FROM programas WHERE id = OLD.programa_id) <> 'borrador'", 'Objetivos de programa firmado inmodificables'],
     ];
 
     public function handle(): int
@@ -64,7 +70,7 @@ class ProtegerAuditoria extends Command
 
         $this->info($this->option('quitar')
             ? 'Protección retirada.'
-            : 'Protección activa: auditoría, documentos de HC firmados, notas de aclaración y escalas bloqueados en la base de datos.');
+            : 'Protección activa: auditoría, documentos de HC firmados, notas de aclaración, escalas y programas firmados bloqueados en la base de datos.');
 
         return self::SUCCESS;
     }
