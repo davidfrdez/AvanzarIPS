@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AuditoriaController;
+use App\Http\Controllers\AutorizacionController;
+use App\Http\Controllers\CronogramaController;
 use App\Http\Controllers\CargasMasivasController;
 use App\Http\Controllers\CatalogoRehabilitacionController;
 use App\Http\Controllers\CatalogoSimpleController;
@@ -153,6 +155,25 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::put('/pacientes/{paciente}/programas/{programa}', [ProgramaController::class, 'update'])->middleware('permiso:programas.registrar');
     Route::post('/pacientes/{paciente}/programas/{programa}/firmar', [ProgramaController::class, 'firmar'])
         ->middleware(['permiso:programas.registrar', 'throttle:pesado']);
+
+    // --- Autorizaciones de horas y cronograma mensual (4b.4) ---
+    Route::get('/pacientes/{paciente}/autorizaciones', [AutorizacionController::class, 'index'])
+        ->middleware('permiso:autorizaciones.gestionar,cronogramas.gestionar,agenda.ver');
+    Route::post('/pacientes/{paciente}/autorizaciones', [AutorizacionController::class, 'store'])->middleware('permiso:autorizaciones.gestionar');
+    Route::put('/pacientes/{paciente}/autorizaciones/{autorizacion}', [AutorizacionController::class, 'update'])->middleware('permiso:autorizaciones.gestionar');
+    Route::post('/pacientes/{paciente}/autorizaciones/{autorizacion}/anular', [AutorizacionController::class, 'anular'])->middleware('permiso:autorizaciones.gestionar');
+
+    Route::get('/cronogramas', [CronogramaController::class, 'mes'])->middleware('permiso:cronogramas.gestionar,agenda.ver');
+    Route::post('/cronogramas/lote', [CronogramaController::class, 'lote'])->middleware(['permiso:cronogramas.gestionar', 'throttle:pesado']);
+    Route::get('/pacientes/{paciente}/cronogramas', [CronogramaController::class, 'index'])
+        ->middleware('permiso:cronogramas.gestionar,autorizaciones.gestionar,agenda.ver');
+    Route::get('/pacientes/{paciente}/cronogramas/{cronograma}', [CronogramaController::class, 'show'])
+        ->middleware('permiso:cronogramas.gestionar,autorizaciones.gestionar,agenda.ver');
+    Route::post('/pacientes/{paciente}/cronogramas', [CronogramaController::class, 'store'])->middleware('permiso:cronogramas.gestionar');
+    Route::put('/pacientes/{paciente}/cronogramas/{cronograma}', [CronogramaController::class, 'update'])->middleware('permiso:cronogramas.gestionar');
+    Route::post('/pacientes/{paciente}/cronogramas/{cronograma}/sesiones', [CronogramaController::class, 'agregarSesion'])->middleware('permiso:cronogramas.gestionar');
+    Route::post('/sesiones/{sesion}/cancelar', [CronogramaController::class, 'cancelarSesion'])->middleware('permiso:cronogramas.gestionar');
+    Route::post('/sesiones/{sesion}/reprogramar', [CronogramaController::class, 'reprogramarSesion'])->middleware('permiso:cronogramas.gestionar');
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

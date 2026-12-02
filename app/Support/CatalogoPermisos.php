@@ -59,6 +59,8 @@ final class CatalogoPermisos
         // Rehabilitacion (4b)
         'programas.ver' => ['Ver programas', 'Consultar el programa de rehabilitacion del paciente y su PDF (lectura auditada)'],
         'programas.registrar' => ['Registrar programas', 'Escribir, firmar y revisar el programa de rehabilitacion'],
+        'autorizaciones.gestionar' => ['Gestionar autorizaciones', 'Registrar, corregir y anular autorizaciones de horas de la EPS'],
+        'cronogramas.gestionar' => ['Gestionar cronogramas', 'Crear y regenerar cronogramas mensuales; agregar, cancelar y reprogramar sesiones'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -102,6 +104,8 @@ final class CatalogoPermisos
             // objetivos.gestionar: N12 (quien gestiona el catalogo) sigue pendiente; propuesta del plan 4b.
             'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'objetivos.gestionar', 'terapias.ver',
             'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver', 'programas.ver',
+            // Propuesta del plan 4b (a validar): la coordinacion arma cronogramas y registra autorizaciones.
+            'autorizaciones.gestionar', 'cronogramas.gestionar',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [
@@ -116,6 +120,7 @@ final class CatalogoPermisos
         ],
         'Facturacion' => [
             'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar', 'programas.ver',
+            'autorizaciones.gestionar',
         ],
         'Auditor' => [
             'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver',

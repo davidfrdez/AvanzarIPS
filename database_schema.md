@@ -4,7 +4,7 @@
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 52
+Tablas: 55
 
 ## `actividades`
 
@@ -91,6 +91,28 @@ Tablas: 52
 | `paciente_id` | integer | sí |  |  |
 
 Índices: `(paciente_id)`, `(created_at)`, `(created_at)`, `(nombre_tabla, registro_id)`, `(nombre_tabla, registro_id)`, `(usuario_id)`
+
+## `autorizaciones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `eps_id` | integer | sí |  | FK → `eps.id` (on delete restrict) |
+| `numero` | varchar | no |  |  |
+| `horas_autorizadas` | integer | no |  |  |
+| `cups` | varchar | sí |  |  |
+| `vigencia_desde` | date | no |  |  |
+| `vigencia_hasta` | date | no |  |  |
+| `observaciones` | text | sí |  |  |
+| `estado` | varchar | no | `activa` |  |
+| `motivo_anulacion` | text | sí |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(episodio_id, estado, vigencia_desde, vigencia_hasta)`, `único (episodio_id, numero)`
 
 ## `canales_aprendizaje`
 
@@ -241,6 +263,25 @@ Tablas: 52
 | `updated_at` | datetime | sí |  |  |
 
 Índices: `único (sede_id, nombre)`
+
+## `cronogramas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `anio` | integer | no |  |  |
+| `mes` | integer | no |  |  |
+| `dias` | text | no |  |  |
+| `hora_inicio` | time | no |  |  |
+| `sesiones_por_dia` | integer | no |  |  |
+| `observaciones` | text | sí |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(anio, mes)`, `único (episodio_id, anio, mes)`
 
 ## `documentos_ingreso`
 
@@ -743,6 +784,27 @@ Tablas: 52
 | `activo` | tinyint | no | `1` |  |
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
+
+## `sesiones`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `cronograma_id` | integer | no |  | FK → `cronogramas.id` (on delete restrict) |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `sede_id` | integer | sí |  | FK → `sedes.id` (on delete restrict) |
+| `fecha` | date | no |  |  |
+| `hora_inicio` | time | no |  |  |
+| `hora_fin` | time | no |  |  |
+| `estado` | varchar | no | `programada` |  |
+| `motivo` | text | sí |  |  |
+| `reprogramada_de_id` | integer | sí |  | FK → `sesiones.id` (on delete restrict) |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(cronograma_id, estado)`, `(fecha, sede_id, estado)`, `(paciente_id, fecha)`
 
 ## `terapias`
 
