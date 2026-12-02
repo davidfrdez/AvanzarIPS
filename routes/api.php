@@ -18,6 +18,8 @@ use App\Http\Controllers\EspecialidadController;
 use App\Http\Controllers\HistoriaClinicaIngresoController;
 use App\Http\Controllers\ObjetivoController;
 use App\Http\Controllers\OrdenMedicaController;
+use App\Http\Controllers\ConsentimientoController;
+use App\Http\Controllers\ConsentimientoPlantillaController;
 use App\Http\Controllers\FormatoController;
 use App\Http\Controllers\HistoriaClinicaController;
 use App\Http\Controllers\IngresoController;
@@ -138,6 +140,19 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
     Route::post('/pacientes/{paciente}/hc-documentos/{documento}/aclaraciones', [HistoriaClinicaController::class, 'aclarar'])
         ->middleware(['permiso:hc.firmar', 'throttle:pesado']);
+
+    // --- Consentimientos (4a.5) ---
+    Route::get('/pacientes/{paciente}/consentimientos', [ConsentimientoController::class, 'index'])->middleware(['permiso:consentimientos.ver', 'audita:consentimientos_firmados']);
+    Route::post('/pacientes/{paciente}/consentimientos', [ConsentimientoController::class, 'store'])->middleware(['permiso:consentimientos.registrar', 'throttle:pesado']);
+    Route::get('/pacientes/{paciente}/consentimientos/{consentimiento}/pdf', [ConsentimientoController::class, 'pdf'])->middleware(['permiso:consentimientos.ver', 'audita:consentimientos_firmados']);
+    Route::post('/pacientes/{paciente}/consentimientos/{consentimiento}/revocar', [ConsentimientoController::class, 'revocar'])->middleware('permiso:consentimientos.registrar');
+    Route::get('/consentimiento-plantillas', [ConsentimientoPlantillaController::class, 'index'])->middleware('permiso:consentimientos.ver,consentimientos.gestionar');
+    Route::post('/consentimiento-plantillas', [ConsentimientoPlantillaController::class, 'store'])->middleware('permiso:consentimientos.gestionar');
+    Route::put('/consentimiento-plantillas/{plantilla}', [ConsentimientoPlantillaController::class, 'update'])->middleware('permiso:consentimientos.gestionar');
+    Route::post('/consentimiento-plantillas/{plantilla}/versiones', [ConsentimientoPlantillaController::class, 'crearVersion'])->middleware('permiso:consentimientos.gestionar');
+    Route::put('/consentimiento-plantillas/{plantilla}/versiones/{version}', [ConsentimientoPlantillaController::class, 'actualizarVersion'])->middleware('permiso:consentimientos.gestionar');
+    Route::post('/consentimiento-plantillas/{plantilla}/versiones/{version}/publicar', [ConsentimientoPlantillaController::class, 'publicar'])->middleware('permiso:consentimientos.gestionar');
+    Route::post('/consentimiento-plantillas/{plantilla}/versiones/{version}/retirar', [ConsentimientoPlantillaController::class, 'retirar'])->middleware('permiso:consentimientos.gestionar');
 
     // --- Formatos configurables (HC-11) ---
     Route::get('/formatos', [FormatoController::class, 'index'])->middleware('permiso:hc.registrar,formatos.gestionar');

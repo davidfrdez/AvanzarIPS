@@ -25,5 +25,6 @@ final class CatalogoParametros
         'agenda.capacidad_consultorio_min' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 3, 'grupo' => 'agenda', 'descripcion' => 'Pacientes minimos por consultorio'],
         'agenda.capacidad_consultorio_max' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 7, 'grupo' => 'agenda', 'descripcion' => 'Pacientes maximos recomendados por consultorio'],
         'rehabilitacion.max_objetivos_por_area' => ['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
+        'consentimientos.edad_mayoria' => ['tipo' => 'int', 'min' => 14, 'max' => 21, 'defecto' => 18, 'grupo' => 'consentimientos', 'descripcion' => 'A VALIDAR (PAC-08): edad desde la cual el paciente firma sus consentimientos; por debajo firma su responsable'],
     ];
 }
