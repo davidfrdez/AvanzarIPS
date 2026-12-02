@@ -49,6 +49,8 @@ class Paciente extends Model
     public function sede(): BelongsTo { return $this->belongsTo(Sede::class); }
     public function epsCatalogo(): BelongsTo { return $this->belongsTo(Eps::class, 'eps_id'); }
     public function responsables(): HasMany { return $this->hasMany(Responsable::class); }
+    public function ingreso(): \Illuminate\Database\Eloquent\Relations\HasOne { return $this->hasOne(Ingreso::class); }
+    public function episodios(): HasMany { return $this->hasMany(Episodio::class); }
 
     /** Edad en anios cumplidos (calculada, no almacenada). */
     public function edad(): ?int

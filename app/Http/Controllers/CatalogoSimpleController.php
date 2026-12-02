@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\DocumentoIngreso;
 use App\Models\Eps;
 use App\Models\Sede;
 use App\Models\TipoDocumento;
@@ -18,14 +19,21 @@ use Illuminate\Validation\Rule;
  */
 class CatalogoSimpleController extends Controller
 {
-    private const MODELOS = ['sedes' => Sede::class, 'eps' => Eps::class, 'tipos-documento' => TipoDocumento::class];
+    private const MODELOS = [
+        'sedes' => Sede::class, 'eps' => Eps::class, 'tipos-documento' => TipoDocumento::class,
+        'documentos-ingreso' => DocumentoIngreso::class,
+    ];
 
     /** Columnas extra que solo existen en algunos catalogos. */
-    private const EXTRAS = ['tipos-documento' => ['es_provisional']];
+    private const EXTRAS = ['tipos-documento' => ['es_provisional'], 'documentos-ingreso' => ['orden']];
+
+    /** Catalogos cuyo codigo lo referencian otros registros: obligatorio al crear e inmutable. */
+    private const CODIGO_FIJO = ['tipos-documento' => 10, 'documentos-ingreso' => 30];
 
     public function index(Request $request): JsonResponse
     {
-        $consulta = $this->modelo($request)::query()->orderBy('nombre');
+        $consulta = $this->modelo($request)::query();
+        $request->route('catalogo') === 'documentos-ingreso' ? $consulta->orderBy('orden') : $consulta->orderBy('nombre');
 
         // Por defecto solo activos (para formularios); ?todos=1 incluye inactivos.
         if (! $request->boolean('todos')) {
@@ -42,13 +50,16 @@ class CatalogoSimpleController extends Controller
         $clase = $this->modelo($request);
         $tabla = (new $clase())->getTable();
 
-        $esTipoDoc = $request->route('catalogo') === 'tipos-documento';
+        $catalogo = $request->route('catalogo');
+        $esTipoDoc = $catalogo === 'tipos-documento';
+        $codigoFijo = self::CODIGO_FIJO[$catalogo] ?? null;
 
         $data = $request->validate([
             'nombre' => ['required', 'string', 'max:255', Rule::unique($tabla, 'nombre')],
-            // En tipos de documento el codigo es la clave que usan los pacientes: obligatorio y corto.
-            'codigo' => [$esTipoDoc ? 'required' : 'nullable', 'string', $esTipoDoc ? 'max:10' : 'max:30', Rule::unique($tabla, 'codigo')],
+            // Si otros registros referencian el codigo (tipos de documento, checklist): obligatorio y corto.
+            'codigo' => [$codigoFijo ? 'required' : 'nullable', 'string', 'max:'.($codigoFijo ?? 30), Rule::unique($tabla, 'codigo')],
             'es_provisional' => [$esTipoDoc ? 'sometimes' : 'prohibited', 'boolean'],
+            'orden' => [$catalogo === 'documentos-ingreso' ? 'sometimes' : 'prohibited', 'integer', 'min:0', 'max:9999'],
         ]);
 
         $registro = $clase::create($data + ['activo' => true]);
@@ -62,13 +73,15 @@ class CatalogoSimpleController extends Controller
         $tabla = (new $clase())->getTable();
         $registro = $clase::findOrFail($id);
 
-        $esTipoDoc = $request->route('catalogo') === 'tipos-documento';
+        $catalogo = $request->route('catalogo');
+        $esTipoDoc = $catalogo === 'tipos-documento';
 
         $data = $request->validate([
             'nombre' => ['sometimes', 'string', 'max:255', Rule::unique($tabla, 'nombre')->ignore($id)],
-            // El codigo de un tipo de documento no se cambia: los pacientes lo referencian.
-            'codigo' => $esTipoDoc ? ['prohibited'] : ['sometimes', 'nullable', 'string', 'max:30', Rule::unique($tabla, 'codigo')->ignore($id)],
+            // Un codigo referenciado por otros registros no se cambia.
+            'codigo' => isset(self::CODIGO_FIJO[$catalogo]) ? ['prohibited'] : ['sometimes', 'nullable', 'string', 'max:30', Rule::unique($tabla, 'codigo')->ignore($id)],
             'es_provisional' => [$esTipoDoc ? 'sometimes' : 'prohibited', 'boolean'],
+            'orden' => [$catalogo === 'documentos-ingreso' ? 'sometimes' : 'prohibited', 'integer', 'min:0', 'max:9999'],
             'activo' => ['sometimes', 'boolean'],
         ]);
 

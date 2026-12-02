@@ -18,6 +18,7 @@ use App\Http\Controllers\EspecialidadController;
 use App\Http\Controllers\HistoriaClinicaIngresoController;
 use App\Http\Controllers\ObjetivoController;
 use App\Http\Controllers\OrdenMedicaController;
+use App\Http\Controllers\IngresoController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteImportController;
 use App\Http\Controllers\PasswordResetController;
@@ -63,8 +64,8 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     // --- Catalogos de lectura (cualquier usuario autenticado) ---
     Route::get('/especialidades', [UserController::class, 'especialidades']);
 
-    // --- Sedes, EPS y tipos de documento (lectura para formularios; escritura con catalogos.gestionar; nunca se borran) ---
-    foreach (['sedes', 'eps', 'tipos-documento'] as $catalogo) {
+    // --- Sedes, EPS, tipos de documento y checklist de ingreso (lectura para formularios; escritura con catalogos.gestionar; nunca se borran) ---
+    foreach (['sedes', 'eps', 'tipos-documento', 'documentos-ingreso'] as $catalogo) {
         Route::get("/{$catalogo}", [CatalogoSimpleController::class, 'index'])->defaults('catalogo', $catalogo);
         Route::post("/{$catalogo}", [CatalogoSimpleController::class, 'store'])
             ->defaults('catalogo', $catalogo)->middleware('permiso:catalogos.gestionar');
@@ -112,6 +113,19 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::delete('/pacientes/{paciente}', [PacienteController::class, 'destroy'])->middleware('permiso:pacientes.eliminar');
     Route::post('/pacientes/{paciente}/responsables', [PacienteController::class, 'agregarResponsable'])->middleware('permiso:pacientes.editar');
     Route::put('/pacientes/{paciente}/responsables/{responsable}', [PacienteController::class, 'actualizarResponsable'])->middleware('permiso:pacientes.editar');
+
+    // --- Ingreso administrativo, checklist y episodios (4a.3) ---
+    Route::get('/pacientes/{paciente}/ingreso', [IngresoController::class, 'show'])->middleware(['permiso:pacientes.ver', 'audita:ingresos']);
+    Route::post('/pacientes/{paciente}/ingreso', [IngresoController::class, 'store'])->middleware('permiso:ingresos.gestionar');
+    Route::put('/pacientes/{paciente}/ingreso', [IngresoController::class, 'update'])->middleware('permiso:ingresos.gestionar');
+    Route::put('/pacientes/{paciente}/ingreso/documentos/{documento}', [IngresoController::class, 'marcarDocumento'])->middleware('permiso:ingresos.gestionar');
+    Route::post('/pacientes/{paciente}/ingreso/documentos/{documento}/adjunto', [IngresoController::class, 'adjuntar'])
+        ->middleware(['permiso:ingresos.gestionar', 'throttle:pesado']);
+    Route::get('/pacientes/{paciente}/adjuntos/{adjunto}', [IngresoController::class, 'descargarAdjunto'])
+        ->middleware(['permiso:pacientes.ver', 'audita:adjuntos']);
+    Route::get('/pacientes/{paciente}/episodios', [IngresoController::class, 'episodios'])->middleware(['permiso:pacientes.ver', 'audita:episodios']);
+    Route::post('/pacientes/{paciente}/episodios', [IngresoController::class, 'abrirEpisodio'])->middleware('permiso:episodios.gestionar');
+    Route::put('/pacientes/{paciente}/episodios/{episodio}', [IngresoController::class, 'cambiarEstadoEpisodio'])->middleware('permiso:episodios.gestionar');
 
     // --- Citas ---
     Route::get('/citas', [CitaController::class, 'index'])->middleware('permiso:agenda.ver');

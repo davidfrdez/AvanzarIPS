@@ -23,6 +23,8 @@ final class Auditoria
         'profesional_id', 'usuario_id', 'objetivo_id', 'actividad_id', 'respuesta_id', 'programada_para',
         'debe_cambiar_clave', 'acceso_expira_at', 'es_provisional',
         'documento_provisional', 'es_firmante', 'created_by', 'updated_by',
+        'servicio', 'servicio_destino', 'ingreso_id', 'origen_episodio_id', 'documento_ingreso_id', 'adjunto_id',
+        'propietario_type', 'propietario_id', 'mime', 'tamano',
     ];
 
     /**

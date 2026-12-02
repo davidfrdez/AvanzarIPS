@@ -38,6 +38,8 @@ final class CatalogoPermisos
         'pacientes.eliminar' => ['Eliminar pacientes', 'Borrado logico de pacientes (no asignado por defecto)'],
         'pacientes.editar' => ['Editar pacientes', 'Actualizar datos administrativos y responsables (queda en auditoria)'],
         'pacientes.todas_sedes' => ['Pacientes de todas las sedes', 'Ver pacientes de cualquier sede; sin este permiso solo se ven los de las sedes asignadas'],
+        'ingresos.gestionar' => ['Gestionar ingresos', 'Registrar y actualizar el ingreso administrativo y el checklist de documentos'],
+        'episodios.gestionar' => ['Gestionar episodios', 'Abrir episodios por servicio, pausarlos y cerrarlos'],
         'agenda.ver' => ['Ver agenda', 'Ver la agenda de citas'],
         'citas.crear' => ['Crear citas', 'Programar citas'],
         // Clinico
@@ -82,11 +84,12 @@ final class CatalogoPermisos
         ],
         'Admision' => [
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
+            'ingresos.gestionar', 'episodios.gestionar',
         ],
         'Coordinador' => [
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
             'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'terapias.ver',
-            'pacientes.todas_sedes',
+            'pacientes.todas_sedes', 'episodios.gestionar',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [

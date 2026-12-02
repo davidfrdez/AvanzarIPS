@@ -23,7 +23,7 @@ class RbacTest extends TestCase
     private const EXCEPCIONES = [
         'POST api/auth/login', 'POST api/password/forgot', 'POST api/password/validate', 'POST api/password/reset',
         'GET api/auth/me', 'POST api/auth/logout', 'POST api/auth/cambiar-password',
-        'GET api/especialidades', 'GET api/sedes', 'GET api/eps', 'GET api/tipos-documento', 'GET api/cie10',
+        'GET api/especialidades', 'GET api/sedes', 'GET api/eps', 'GET api/tipos-documento', 'GET api/cie10', 'GET api/documentos-ingreso',
         // Dashboard: autenticado; cada bloque se filtra por permiso dentro del controlador.
         'GET api/dashboard/metrics',
     ];
