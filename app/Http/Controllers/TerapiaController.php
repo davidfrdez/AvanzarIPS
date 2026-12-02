@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 class TerapiaController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $terapias = Terapia::with(['paciente', 'profesional', 'objetivo', 'resultados'])->get();
+        $terapias = \App\Support\AlcancePacientes::filtrarPorPaciente(Terapia::with(['paciente', 'profesional', 'objetivo', 'resultados']), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $terapias]);
     }
 
@@ -37,6 +37,8 @@ class TerapiaController extends Controller
             'resultados.*.marcado' => 'required|boolean',
             'resultados.*.notas_libres' => 'nullable|string',
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         // Se permiten varias terapias por paciente el mismo dia
         // (formato F-GDG-020 admite multiples sesiones por dia y especialidad).

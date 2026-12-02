@@ -9,9 +9,10 @@ use App\Models\Terapia;
 
 class PdfController extends Controller
 {
-    public function descargarHistoria($paciente_id)
+    public function descargarHistoria(Request $request, $paciente_id)
     {
         $paciente = Paciente::findOrFail($paciente_id);
+        \App\Support\AlcancePacientes::exigir($request->user(), $paciente);
         
         // Cargar todas las terapias con sus relaciones
         $terapias = Terapia::with(['profesional', 'especialidad', 'objetivo', 'actividad', 'resultados.respuesta'])

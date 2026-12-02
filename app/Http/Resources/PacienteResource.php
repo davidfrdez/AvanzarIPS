@@ -17,6 +17,11 @@ class PacienteResource extends JsonResource
             'id' => $this->id,
             'tipo_documento' => $this->tipo_documento,
             'cedula' => $this->cedula,
+            'documento_provisional' => (bool) $this->documento_provisional,
+            'sede_id' => $this->sede_id,
+            'sede' => $this->whenLoaded('sede', fn () => $this->sede ? ['id' => $this->sede->id, 'nombre' => $this->sede->nombre] : null),
+            'eps_id' => $this->eps_id,
+            'edad' => $this->fecha_nacimiento ? $this->edad() : null,
             'nombres' => $this->nombres,
             'apellidos' => $this->apellidos,
             'nombre_completo' => trim("{$this->nombres} {$this->apellidos}"),
@@ -37,6 +42,7 @@ class PacienteResource extends JsonResource
             'parentesco_responsable' => $this->parentesco_responsable,
             'created_at' => optional($this->created_at)->toIso8601String(),
             'updated_at' => optional($this->updated_at)->toIso8601String(),
+            'responsables' => ResponsableResource::collection($this->whenLoaded('responsables')),
             'historias_ingreso' => HistoriaClinicaIngresoResource::collection(
                 $this->whenLoaded('historiasClinicasIngreso')
             ),

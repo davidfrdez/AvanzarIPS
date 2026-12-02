@@ -8,9 +8,9 @@ use Illuminate\Http\JsonResponse;
 
 class EscalaWeefimController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $escalas = EscalaWeefim::with(['paciente', 'profesional'])->get();
+        $escalas = \App\Support\AlcancePacientes::filtrarPorPaciente(EscalaWeefim::with(['paciente', 'profesional']), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $escalas]);
     }
 
@@ -23,6 +23,8 @@ class EscalaWeefimController extends Controller
             'subtotal_movilidad' => 'required|integer|min:0',
             'subtotal_cognicion' => 'required|integer|min:0',
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         // Cálculo automático de las métricas según normativa
         $puntajeTotal = $validated['subtotal_autocuidado'] + $validated['subtotal_movilidad'] + $validated['subtotal_cognicion'];

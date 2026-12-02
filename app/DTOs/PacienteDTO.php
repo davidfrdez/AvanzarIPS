@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\DTOs;
 
 use App\Enums\Sexo;
-use App\Enums\TipoDocumento;
 use Carbon\CarbonImmutable;
 
 final readonly class PacienteDTO
 {
     public function __construct(
-        public TipoDocumento $tipoDocumento,
+        // Codigo del catalogo `tipos_documento` (4a.1); lo valida PacienteService.
+        public string $tipoDocumento,
         public string $cedula,
         public string $nombres,
         public string $apellidos,
@@ -20,7 +20,7 @@ final readonly class PacienteDTO
         public string $direccion,
         public string $barrio,
         public string $telefono,
-        public string $eps,
+        public ?string $eps,
         public ?string $correo = null,
         public ?string $ocupacion = null,
         public ?string $regimenSalud = null,
@@ -28,6 +28,8 @@ final readonly class PacienteDTO
         public ?string $nombreResponsable = null,
         public ?string $telefonoResponsable = null,
         public ?string $parentescoResponsable = null,
+        public ?int $sedeId = null,
+        public ?int $epsId = null,
     ) {
     }
 
@@ -35,7 +37,7 @@ final readonly class PacienteDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            tipoDocumento: TipoDocumento::from((string) $data['tipo_documento']),
+            tipoDocumento: strtoupper((string) $data['tipo_documento']),
             cedula: (string) $data['cedula'],
             nombres: (string) $data['nombres'],
             apellidos: (string) $data['apellidos'],
@@ -44,7 +46,7 @@ final readonly class PacienteDTO
             direccion: (string) $data['direccion'],
             barrio: (string) $data['barrio'],
             telefono: (string) $data['telefono'],
-            eps: (string) $data['eps'],
+            eps: isset($data['eps']) ? (string) $data['eps'] : null,
             correo: isset($data['correo']) ? (string) $data['correo'] : null,
             ocupacion: isset($data['ocupacion']) ? (string) $data['ocupacion'] : null,
             regimenSalud: isset($data['regimen_salud']) ? (string) $data['regimen_salud'] : null,
@@ -52,6 +54,8 @@ final readonly class PacienteDTO
             nombreResponsable: isset($data['nombre_responsable']) ? (string) $data['nombre_responsable'] : null,
             telefonoResponsable: isset($data['telefono_responsable']) ? (string) $data['telefono_responsable'] : null,
             parentescoResponsable: isset($data['parentesco_responsable']) ? (string) $data['parentesco_responsable'] : null,
+            sedeId: isset($data['sede_id']) ? (int) $data['sede_id'] : null,
+            epsId: isset($data['eps_id']) ? (int) $data['eps_id'] : null,
         );
     }
 
@@ -59,7 +63,7 @@ final readonly class PacienteDTO
     public function toModelArray(): array
     {
         return [
-            'tipo_documento' => $this->tipoDocumento->value,
+            'tipo_documento' => $this->tipoDocumento,
             'cedula' => $this->cedula,
             'nombres' => $this->nombres,
             'apellidos' => $this->apellidos,
@@ -76,6 +80,8 @@ final readonly class PacienteDTO
             'nombre_responsable' => $this->nombreResponsable,
             'telefono_responsable' => $this->telefonoResponsable,
             'parentesco_responsable' => $this->parentescoResponsable,
+            'sede_id' => $this->sedeId,
+            'eps_id' => $this->epsId,
         ];
     }
 }

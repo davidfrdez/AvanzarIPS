@@ -8,9 +8,9 @@ use Illuminate\Http\JsonResponse;
 
 class HistoriaClinicaIngresoController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $historias = HistoriaClinicaIngreso::with(['paciente', 'medico'])->get();
+        $historias = \App\Support\AlcancePacientes::filtrarPorPaciente(HistoriaClinicaIngreso::with(['paciente', 'medico']), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $historias]);
     }
 
@@ -32,6 +32,8 @@ class HistoriaClinicaIngresoController extends Controller
             'plan_tratamiento' => 'required|string',
             'pronostico' => 'required|string'
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         $historia = HistoriaClinicaIngreso::create([
             ...$validated,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Exports;
 
 use App\Enums\Sexo;
-use App\Enums\TipoDocumento;
+use App\Models\TipoDocumento;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
@@ -26,7 +26,8 @@ final class PlantillaPacientesExport implements WithMultipleSheets
         return [
             new PlantillaPacientesHojaPrincipal(),
             new PlantillaPacientesHojaCatalogos(
-                tipoDocumento: TipoDocumento::values(),
+                // Codigos activos del catalogo; el provisional no aplica a la carga masiva.
+                tipoDocumento: TipoDocumento::where('activo', true)->where('es_provisional', false)->orderBy('codigo')->pluck('codigo')->all(),
                 sexo: Sexo::values(),
             ),
         ];

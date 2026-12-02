@@ -8,9 +8,9 @@ use Illuminate\Http\JsonResponse;
 
 class ConsentimientoLegalController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $consentimientos = ConsentimientoLegal::with('paciente')->get();
+        $consentimientos = \App\Support\AlcancePacientes::filtrarPorPaciente(ConsentimientoLegal::with('paciente'), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $consentimientos]);
     }
 
@@ -25,6 +25,8 @@ class ConsentimientoLegalController extends Controller
             'documento_firmante' => 'nullable|required_if:firmado_por_representante,true|string|max:255',
             'fecha_firma' => 'required|date',
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         $consentimiento = ConsentimientoLegal::create($validated);
 

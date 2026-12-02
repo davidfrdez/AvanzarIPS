@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCitaRequest;
 use App\Models\Cita;
 use App\Services\CitaService;
+use App\Support\AlcancePacientes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +17,7 @@ class CitaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Cita::with(['paciente', 'medico', 'especialidad'])
+        $query = AlcancePacientes::filtrarPorPaciente(Cita::with(['paciente', 'medico', 'especialidad']), $request->user())
             ->orderBy('programada_para', 'desc');
 
         if ($pacienteId = $request->query('paciente_id')) {
@@ -44,6 +45,7 @@ class CitaController extends Controller
     public function store(StoreCitaRequest $request): JsonResponse
     {
         $data = $request->validated();
+        AlcancePacientes::exigir($request->user(), (int) $data['paciente_id']);
 
         // Evitar colision: mismo medico no puede tener dos citas a la misma hora.
         $colision = Cita::where('medico_id', $data['medico_id'])
@@ -78,6 +80,7 @@ class CitaController extends Controller
             'citas.*.especialidad_id' => ['required', 'integer', 'exists:especialidades,id'],
             'citas.*.programada_para' => ['required', 'date', 'after:now'],
         ]);
+        AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         $creadas = [];
         $errores = [];

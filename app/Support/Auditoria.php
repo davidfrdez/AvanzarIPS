@@ -22,6 +22,7 @@ final class Auditoria
         'tipo_documento', 'sexo', 'eps_id', 'sede_id', 'deleted_at', 'paciente_id', 'medico_id',
         'profesional_id', 'usuario_id', 'objetivo_id', 'actividad_id', 'respuesta_id', 'programada_para',
         'debe_cambiar_clave', 'acceso_expira_at', 'es_provisional',
+        'documento_provisional', 'es_firmante', 'created_by', 'updated_by',
     ];
 
     /**

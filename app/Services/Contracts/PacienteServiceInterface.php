@@ -7,17 +7,28 @@ namespace App\Services\Contracts;
 use App\DTOs\HistoriaClinicaIngresoDTO;
 use App\DTOs\PacienteDTO;
 use App\Models\Paciente;
+use App\Models\Responsable;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface PacienteServiceInterface
 {
-    public function create(PacienteDTO $paciente, ?HistoriaClinicaIngresoDTO $ingreso = null): Paciente;
+    /** @param list<array<string, mixed>> $responsables */
+    public function create(PacienteDTO $paciente, ?HistoriaClinicaIngresoDTO $ingreso = null, array $responsables = []): Paciente;
 
-    public function update(Paciente $paciente, PacienteDTO $dto): Paciente;
+    /** @param array<string, mixed> $datos campos administrativos validados */
+    public function actualizar(Paciente $paciente, array $datos): Paciente;
 
     public function softDelete(Paciente $paciente): bool;
 
-    public function findByCedula(string $cedula): ?Paciente;
+    public function buscarPorDocumento(string $tipo, string $numero): ?Paciente;
 
-    public function paginate(int $perPage = 25): LengthAwarePaginator;
+    /** @param array<string, mixed> $filtros */
+    public function listar(User $usuario, array $filtros = [], int $porPagina = 25): LengthAwarePaginator;
+
+    /** @param array<string, mixed> $datos */
+    public function agregarResponsable(Paciente $paciente, array $datos): Responsable;
+
+    /** @param array<string, mixed> $datos */
+    public function actualizarResponsable(Responsable $responsable, array $datos): Responsable;
 }

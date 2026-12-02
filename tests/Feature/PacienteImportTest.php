@@ -25,6 +25,15 @@ final class PacienteImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    private int $sedeId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\TiposDocumentoSeeder::class);
+        $this->sedeId = \App\Models\Sede::create(['nombre' => 'Sede ficticia', 'codigo' => 'SF1', 'activo' => true])->id;
+    }
+
     public function test_la_plantilla_excel_se_genera_con_dos_hojas(): void
     {
         Excel::fake();
@@ -52,7 +61,7 @@ final class PacienteImportTest extends TestCase
             ['CC', '1000000001', 'Dup', 'Licada', '1990-01-15', 'F', 'Dir', 'Bar', '3000000000', null, null, 'EPS', null, null, null, null, null],
         ]);
 
-        $import = new PacientesImport(app(PacienteService::class));
+        $import = new PacientesImport(app(PacienteService::class), $this->sedeId);
         Excel::import($import, $rutaExcel);
 
         $this->assertSame(2, count($import->insertadas), 'Deben insertarse las 2 filas válidas');
@@ -78,7 +87,7 @@ final class PacienteImportTest extends TestCase
             ['CC', '2000000002', 'Sol', 'Riv', '1990-01-15', 'F', 'Dir', 'Bar', '3000000000', null, null, 'EPS', null, null, null, null, null],
         ]);
 
-        $import = new PacientesImport(app(PacienteService::class));
+        $import = new PacientesImport(app(PacienteService::class), $this->sedeId);
         Excel::import($import, $rutaExcel);
 
         $this->assertSame(2, $import->totalFilas);

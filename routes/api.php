@@ -108,7 +108,10 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::get('/pacientes', [PacienteController::class, 'index'])->middleware(['permiso:pacientes.ver,pacientes.buscar', 'audita:pacientes']);
     Route::post('/pacientes', [PacienteController::class, 'store'])->middleware('permiso:pacientes.crear');
     Route::get('/pacientes/{paciente}', [PacienteController::class, 'show'])->middleware(['permiso:pacientes.ver,pacientes.buscar', 'audita:pacientes']);
+    Route::put('/pacientes/{paciente}', [PacienteController::class, 'update'])->middleware('permiso:pacientes.editar');
     Route::delete('/pacientes/{paciente}', [PacienteController::class, 'destroy'])->middleware('permiso:pacientes.eliminar');
+    Route::post('/pacientes/{paciente}/responsables', [PacienteController::class, 'agregarResponsable'])->middleware('permiso:pacientes.editar');
+    Route::put('/pacientes/{paciente}/responsables/{responsable}', [PacienteController::class, 'actualizarResponsable'])->middleware('permiso:pacientes.editar');
 
     // --- Citas ---
     Route::get('/citas', [CitaController::class, 'index'])->middleware('permiso:agenda.ver');

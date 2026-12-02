@@ -8,9 +8,9 @@ use Illuminate\Http\JsonResponse;
 
 class OrdenMedicaController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $ordenes = OrdenMedica::with(['paciente', 'medico'])->get();
+        $ordenes = \App\Support\AlcancePacientes::filtrarPorPaciente(OrdenMedica::with(['paciente', 'medico']), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $ordenes]);
     }
 
@@ -21,6 +21,8 @@ class OrdenMedicaController extends Controller
             'descripcion' => 'required|string',
             'fecha_orden' => 'required|date'
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         $orden = OrdenMedica::create([
             ...$validated,

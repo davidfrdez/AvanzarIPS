@@ -6,7 +6,6 @@ namespace App\Imports;
 
 use App\DTOs\PacienteDTO;
 use App\Enums\Sexo;
-use App\Enums\TipoDocumento;
 use App\Services\Contracts\PacienteServiceInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -47,6 +46,7 @@ final class PacientesImport implements ToCollection, WithHeadingRow, WithLimit, 
 
     public function __construct(
         private readonly PacienteServiceInterface $pacienteService,
+        private readonly int $sedeId,
     ) {
     }
 
@@ -96,11 +96,18 @@ final class PacientesImport implements ToCollection, WithHeadingRow, WithLimit, 
             }
 
             try {
-                $dto = PacienteDTO::fromArray($validator->validated());
+                $dto = PacienteDTO::fromArray($validator->validated() + ['sede_id' => $this->sedeId]);
                 $modelo = $this->pacienteService->create($dto);
                 $this->insertadas[] = [
                     'fila' => $filaExcel,
                     'cedula' => $modelo->cedula,
+                ];
+            } catch (\App\Exceptions\ReglaNegocioException $e) {
+                // Documento duplicado (tipo + numero) u otra regla de negocio sobre el documento.
+                $this->errores[] = [
+                    'fila' => $filaExcel,
+                    'cedula' => $cedula,
+                    'errores' => ['cedula' => [$e->getMessage()]],
                 ];
             } catch (Throwable $e) {
                 $this->errores[] = [
@@ -120,10 +127,10 @@ final class PacientesImport implements ToCollection, WithHeadingRow, WithLimit, 
     private function reglas(): array
     {
         return [
-            'tipo_documento' => ['required', 'string', new Enum(TipoDocumento::class)],
+            'tipo_documento' => ['required', 'string', Rule::exists('tipos_documento', 'codigo')->where('activo', 1)->where('es_provisional', 0)],
             'cedula' => [
-                'required', 'string', 'max:20',
-                Rule::unique('pacientes', 'cedula')->whereNull('deleted_at'),
+                // La unicidad tipo + numero la valida el servicio (error 409 por fila).
+                'required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/',
             ],
             'nombres' => ['required', 'string', 'max:150'],
             'apellidos' => ['required', 'string', 'max:150'],

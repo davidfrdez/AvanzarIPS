@@ -8,10 +8,9 @@ use App\Enums\AccionAuditoria;
 use App\Exports\PlantillaPacientesExport;
 use App\Http\Requests\ImportPacientesRequest;
 use App\Imports\PacientesImport;
-use App\Models\AuditoriaCambio;
 use App\Services\Contracts\PacienteServiceInterface;
+use App\Support\Auditoria;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -72,30 +71,21 @@ class PacienteImportController extends Controller
         /** @var \Illuminate\Http\UploadedFile $archivo */
         $archivo = $request->file('archivo');
 
-        $import = new PacientesImport($this->pacienteService);
+        $import = new PacientesImport($this->pacienteService, (int) $request->validated('sede_id'));
         Excel::import($import, $archivo);
 
         $excedioLimite = $import->totalFilas >= PacientesImport::LIMITE_FILAS;
 
-        // Bitácora del lote (Ley 2015): un único registro de auditoría por
-        // batch resumiendo qué se importó, además de los registros individuales
-        // que ya genera el trait Auditable de Paciente por cada fila insertada.
-        AuditoriaCambio::create([
-            'usuario_id' => Auth::id(),
-            'accion' => AccionAuditoria::CARGA_MASIVA->value,
-            'nombre_tabla' => 'pacientes',
-            'registro_id' => 0, // 0 = batch (no aplica a un solo registro)
-            'detalles' => json_encode([
-                'tipo_carga' => 'pacientes',
-                'tamano_bytes' => $archivo->getSize(),
-                'total_filas_procesadas' => $import->totalFilas,
-                'total_insertadas' => count($import->insertadas),
-                'total_errores' => count($import->errores),
-                'excedio_limite' => $excedioLimite,
-                // Sin documentos de pacientes: la auditoria no guarda datos personales.
-            ], JSON_UNESCAPED_UNICODE),
-            'ip' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+        // Un registro de auditoria por lote, ademas de los que genera Auditable por cada paciente creado.
+        // Sin documentos de pacientes: la auditoria no guarda datos personales.
+        Auditoria::registrar(AccionAuditoria::CARGA_MASIVA, 'pacientes', 0, [
+            'tipo_carga' => 'pacientes',
+            'sede_id' => (int) $request->validated('sede_id'),
+            'tamano_bytes' => $archivo->getSize(),
+            'total_filas_procesadas' => $import->totalFilas,
+            'total_insertadas' => count($import->insertadas),
+            'total_errores' => count($import->errores),
+            'excedio_limite' => $excedioLimite,
         ]);
 
         return response()->json([

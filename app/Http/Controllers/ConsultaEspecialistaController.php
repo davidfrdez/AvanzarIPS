@@ -8,9 +8,9 @@ use Illuminate\Http\JsonResponse;
 
 class ConsultaEspecialistaController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $consultas = ConsultaEspecialista::with(['paciente', 'medico', 'especialidad'])->get();
+        $consultas = \App\Support\AlcancePacientes::filtrarPorPaciente(ConsultaEspecialista::with(['paciente', 'medico', 'especialidad']), $request->user())->get();
         return response()->json(['status' => 'success', 'data' => $consultas]);
     }
 
@@ -26,6 +26,8 @@ class ConsultaEspecialistaController extends Controller
             'escala_eeag' => 'nullable|string|max:255',
             'firma_electronica' => 'required|string',
         ]);
+
+        \App\Support\AlcancePacientes::exigir($request->user(), (int) $validated['paciente_id']);
 
         // El cast 'encrypted' del modelo se encarga de cifrar.
         $consulta = ConsultaEspecialista::create([
