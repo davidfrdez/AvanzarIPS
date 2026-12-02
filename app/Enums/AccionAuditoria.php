@@ -19,4 +19,5 @@ enum AccionAuditoria: string
     case FIRMAR = 'FIRMAR';
     case FIRMA_FALLIDA = 'FIRMA_FALLIDA';
     case PUBLICAR = 'PUBLICAR';
+    case EXPORTAR = 'EXPORTAR';
 }

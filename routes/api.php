@@ -38,6 +38,7 @@ use App\Http\Controllers\PacienteImportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfController;
 use App\Http\Controllers\ProgramaController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\RespuestaController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\TerapiaController;
@@ -219,6 +220,12 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::get('/pacientes/{paciente}/ordenes-programa', [OrdenProgramaController::class, 'delPaciente'])->middleware(['permiso:episodios.gestionar,ordenes_programa.registrar', 'audita:ordenes_programa']);
     Route::post('/ordenes-programa/{orden}/atender', [OrdenProgramaController::class, 'atender'])->middleware('permiso:episodios.gestionar');
     Route::post('/ordenes-programa/{orden}/anular', [OrdenProgramaController::class, 'anular'])->middleware('permiso:ordenes_programa.registrar');
+
+    // --- Reportes 4c.4–4c.6: horas por paciente y mes, planilla mensual e indicadores (sin porcentajes, N4) ---
+    Route::get('/reportes/horas', [ReporteController::class, 'horas'])->middleware(['permiso:reportes.horas', 'throttle:pesado']);
+    Route::get('/reportes/planilla', [ReporteController::class, 'planilla'])->middleware(['permiso:reportes.horas', 'throttle:pesado']);
+    Route::get('/reportes/indicadores', [ReporteController::class, 'indicadores'])->middleware(['permiso:dashboards.ver', 'throttle:pesado']);
+    Route::get('/reportes/indicadores/excel', [ReporteController::class, 'indicadoresExcel'])->middleware(['permiso:dashboards.ver', 'throttle:pesado']);
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

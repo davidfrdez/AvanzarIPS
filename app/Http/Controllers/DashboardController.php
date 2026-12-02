@@ -6,7 +6,11 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditoriaCambio;
 use App\Models\Cita;
+use App\Models\CitaConsulta;
+use App\Models\ControlConsulta;
 use App\Models\Paciente;
+use App\Models\Sesion;
+use App\Support\AlcancePacientes;
 use App\Models\Terapia;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +57,22 @@ class DashboardController extends Controller
         if ($usuario->tienePermiso('terapias.ver')) {
             $bloques['terapias'] = [
                 'registradas_mes' => Terapia::where('fecha_hora', '>=', $ahora->copy()->startOfMonth())->count(),
+            ];
+        }
+
+        // 4c.6: sesiones de rehabilitacion de hoy por estado y controles de consulta vencidos, dentro del alcance por sede.
+        // Se atan a permisos operativos (no a dashboards.ver) para que el Superadmin siga sin cifras clinicas (decision 33).
+        if ($usuario->tienePermiso('agenda.checkin') || $usuario->tienePermiso('agenda.asignar') || $usuario->tienePermiso('reportes.horas')) {
+            $bloques['rehabilitacion_hoy'] = (object) AlcancePacientes::filtrarPorPaciente(Sesion::query(), $usuario)
+                ->whereDate('fecha', $ahora->toDateString())->selectRaw('estado, count(*) as total')->groupBy('estado')
+                ->pluck('total', 'estado')->map(fn ($n) => (int) $n)->all();
+        }
+        if ($usuario->tienePermiso('citas_consulta.ver') || $usuario->tienePermiso('citas_consulta.gestionar')) {
+            $bloques['consulta_externa'] = [
+                'citas_hoy' => AlcancePacientes::filtrarPorPaciente(CitaConsulta::query(), $usuario)->whereDate('fecha', $ahora->toDateString())
+                    ->whereIn('estado', CitaConsulta::VIGENTES)->count(),
+                'controles_vencidos' => AlcancePacientes::filtrarPorPaciente(ControlConsulta::query(), $usuario)
+                    ->where('estado', ControlConsulta::PENDIENTE)->whereDate('fecha_sugerida', '<', $ahora->toDateString())->count(),
             ];
         }
 
