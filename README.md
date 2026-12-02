@@ -1,9 +1,9 @@
 # API Avanzar IPS — Guía para el frontend
 
 **Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
-**Estado:** en desarrollo (Etapa 3 cerrada; bloque 4a terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
+**Estado:** en desarrollo (Etapa 3 cerrada; bloque 4a aprobado; bloque 4b terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
-- Especificación vigente (bloque 4a): [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json) (OpenAPI 3.1). La de la Etapa 3 queda como referencia histórica en [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json).
+- Especificación vigente (bloque 4b): [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json) (OpenAPI 3.1). Las de la Etapa 3 y el bloque 4a quedan como referencia histórica en [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json) y [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json).
 - Documentación en vivo (solo `APP_ENV=local`): `/docs`, que genera Scramble.
 - Instalación y operación: `documentation/11-guia-instalacion.md`, en el repositorio de documentación del proyecto.
 - Esquema de BD generado desde las migraciones: [`database_schema.md`](database_schema.md).
@@ -66,7 +66,7 @@ Flujo de 3 pasos. El código caduca y admite un número limitado de intentos (ve
 
 ---
 
-> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; su rediseño corresponde a los bloques 4b y 4c. La fuente de verdad es `docs/openapi-etapa4a.json`.
+> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; la rehabilitación nueva (bloque 4b) usa tablas propias y no los modifica; el resto corresponde a 4c. La fuente de verdad es `docs/openapi-etapa4b.json`.
 
 ## 👥 Usuarios, roles y catálogos
 
@@ -176,6 +176,68 @@ Firmar exige la contraseña del profesional y que su usuario tenga `documento_id
 El servidor calcula DOM MOTOR, DOM COGN, el total (máximo 126) y el porcentaje. La escala queda firmada en un solo paso y es inmutable.
 
 > Las tablas heredadas (`historias_clinicas_ingreso`, `consentimientos_legales`, `escalas_weefim`) y sus rutas siguen existiendo sin cambios (decisión D9: no se borra nada sin autorización).
+
+---
+
+## 🧩 Bloque 4b: rehabilitación, agenda y evolución
+
+Detalle completo en `docs/openapi-etapa4b.json`. Además del alcance por sede, el **profesional** (`evoluciones.registrar` sin `agenda.asignar`) solo accede al programa y las evoluciones de los pacientes a su cargo: asignados hoy, con un programa o una valoración de área suyos (decisión 48, `App\Support\AlcanceClinico`). Los demás responden `404`.
+
+### Catálogos (4b.1)
+
+| Método | Ruta | Permiso de escritura |
+|--------|------|---------|
+| `GET` / `POST` / `PUT` | `/api/areas-intervencion`, `/api/canales-aprendizaje`, `/api/niveles-funcionalidad` | `objetivos.gestionar` |
+| `GET` / `POST` / `PUT` | `/api/modalidades-horas`, `/api/consultorios` | `catalogos.gestionar` |
+| `GET` / `POST` / `PUT` | `/api/objetivos-rehabilitacion` | lectura `objetivos.ver`; escritura `objetivos.gestionar` |
+
+Nada se borra; se desactiva. Los objetivos reales se cargan con `php artisan catalogos:importar-objetivos <F2.xlsx> [--simular] [--omitir-repetidos]`, que solo lee las hojas de catálogo.
+
+### Valoración inicial y programa (4b.2, 4b.3)
+
+La valoración por área es un documento de HC con el formato `VALORACION_AREA` (rutas de `hc-documentos` con `area_id`).
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/pacientes/{paciente}/programas[/{programa}[/pdf]]` | `programas.ver` (auditado) |
+| `POST` / `PUT` | `/api/pacientes/{paciente}/programas[/{programa}]` | `programas.registrar` |
+| `POST` | `/api/pacientes/{paciente}/programas/{programa}/firmar` | `programas.registrar` (`{password}`) |
+
+### Autorizaciones, cronograma y sesiones (4b.4)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` / `POST` / `PUT` | `/api/pacientes/{paciente}/autorizaciones[/{autorizacion}]`, `.../anular` | `autorizaciones.gestionar` |
+| `GET` | `/api/cronogramas?anio=&mes=` | `cronogramas.gestionar`, `agenda.ver` |
+| `POST` | `/api/cronogramas/lote` | `cronogramas.gestionar` (todo o nada) |
+| `GET` / `POST` / `PUT` | `/api/pacientes/{paciente}/cronogramas[/{cronograma}[/sesiones]]` | `cronogramas.gestionar` |
+| `POST` | `/api/sesiones/{sesion}/cancelar`, `/reprogramar` | `cronogramas.gestionar` |
+
+### Llegada, asignación y agenda (4b.5)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/agenda/tablero?fecha=` | `agenda.checkin`, `agenda.asignar` |
+| `GET` | `/api/agenda/profesionales` | `agenda.asignar` |
+| `GET` | `/api/agenda/mia?fecha=` | `evoluciones.registrar` |
+| `POST` | `/api/sesiones/{sesion}/checkin`, `/no-asistio` | `agenda.checkin` |
+| `PUT` | `/api/sesiones/{sesion}/asignacion` | `agenda.asignar` (`{profesional_id, consultorio_id?, grupo?}`) |
+| `POST` | `/api/sesiones/{sesion}/retirar` | `agenda.asignar` |
+
+El tablero incluye el último profesional que atendió, una sugerencia que no se aplica sola, alertas de capacidad por consultorio y hora, una `version` para detectar cambios y el intervalo de consulta (`agenda.intervalo_actualizacion_seg`).
+
+### Evolución (4b.6)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `POST` | `/api/sesiones/{sesion}/evoluciones` | `evoluciones.registrar` (`{area_id}`; solo el asignado, desde 15 min antes del fin) |
+| `GET` / `PUT` | `/api/evoluciones/{evolucion}` | `evoluciones.ver` / `evoluciones.registrar` (el `PUT` lleva `version`; si no coincide, `409`) |
+| `POST` | `/api/evoluciones/{evolucion}/firmar` | `evoluciones.registrar` (`{password}`) |
+| `POST` | `/api/evoluciones/{evolucion}/anular` | `evoluciones.registrar` (`{motivo, password?}`) |
+| `GET` | `/api/pacientes/{paciente}/evoluciones[/pdf]?desde=&hasta=` | `evoluciones.ver` (PDF F-GDG-020, solo firmadas) |
+| `GET` / `POST` / `PUT` | `/api/plantillas-evolucion[/{plantilla}]` | `plantillas_evolucion.gestionar` (lectura también con `evoluciones.registrar`) |
+
+Una evolución firmada no cambia (modelo y, con `auditoria:proteger`, triggers). El número de sesión se asigna al firmar.
 
 ### 📥 Cargas masivas por Excel
 
