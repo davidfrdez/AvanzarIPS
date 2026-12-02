@@ -66,6 +66,11 @@ final class CatalogoPermisos
         'evoluciones.ver' => ['Ver evoluciones', 'Consultar evoluciones de sesion y su PDF F-GDG-020 (lectura auditada)'],
         'evoluciones.registrar' => ['Registrar evoluciones', 'Escribir, firmar y anular las evoluciones propias de las sesiones asignadas'],
         'plantillas_evolucion.gestionar' => ['Gestionar plantillas de evolucion', 'Crear y editar los textos con campos por objetivo o area'],
+        // Bloque 4c
+        'citas_consulta.ver' => ['Ver citas de consulta', 'Ver las citas de consulta externa (el especialista solo las suyas) y los controles'],
+        'citas_consulta.gestionar' => ['Gestionar citas de consulta', 'Programar, confirmar, cancelar, reprogramar y marcar inasistencia en consulta externa; descartar controles'],
+        'ordenes_programa.registrar' => ['Ordenar programa', 'Crear y anular ordenes de remision a rehabilitacion desde la consulta propia firmada'],
+        'reportes.horas' => ['Reporte de horas', 'Horas por paciente y mes y planilla mensual de asistencia por EPS'],
         // Reportes
         'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
         'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
@@ -103,7 +108,7 @@ final class CatalogoPermisos
         'Admision' => [
             'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'pacientes.editar', 'agenda.ver', 'citas.crear',
             'ingresos.gestionar', 'episodios.gestionar', 'consentimientos.ver', 'consentimientos.registrar',
-            'agenda.checkin',
+            'agenda.checkin', 'citas_consulta.ver', 'citas_consulta.gestionar',
         ],
         'Coordinador' => [
             'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
@@ -112,6 +117,8 @@ final class CatalogoPermisos
             'pacientes.todas_sedes', 'episodios.gestionar', 'consentimientos.ver', 'programas.ver',
             // Propuesta del plan 4b (a validar): la coordinacion arma cronogramas y registra autorizaciones.
             'autorizaciones.gestionar', 'cronogramas.gestionar', 'agenda.checkin', 'agenda.asignar', 'evoluciones.ver',
+            // Plan 4c (a validar): ve citas de consulta y horas del mes.
+            'citas_consulta.ver', 'reportes.horas',
         ],
         // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
         'Medico' => [
@@ -123,10 +130,11 @@ final class CatalogoPermisos
         'Especialista' => [
             'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'clinica.ver', 'clinica.registrar',
             'hc.ver', 'hc.registrar', 'hc.firmar', 'consentimientos.ver',
+            'citas_consulta.ver', 'ordenes_programa.registrar',
         ],
         'Facturacion' => [
             'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar', 'programas.ver',
-            'autorizaciones.gestionar',
+            'autorizaciones.gestionar', 'reportes.horas',
         ],
         'Auditor' => [
             'auditoria.ver', 'dashboards.ver', 'pacientes.todas_sedes', 'consentimientos.ver', 'programas.ver', 'evoluciones.ver',

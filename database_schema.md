@@ -4,7 +4,7 @@
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-Tablas: 59
+Tablas: 62
 
 ## `actividades`
 
@@ -172,6 +172,31 @@ Tablas: 59
 
 Índices: `(programada_para)`
 
+## `citas_consulta`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `sede_id` | integer | sí |  | FK → `sedes.id` (on delete restrict) |
+| `especialista_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `especialidad_id` | integer | sí |  | FK → `especialidades.id` (on delete restrict) |
+| `fecha` | date | no |  |  |
+| `hora_inicio` | time | no |  |  |
+| `hora_fin` | time | no |  |  |
+| `motivo` | varchar | sí |  |  |
+| `estado` | varchar | no | `programada` |  |
+| `motivo_estado` | text | sí |  |  |
+| `confirmada_at` | datetime | sí |  |  |
+| `reprogramada_de_id` | integer | sí |  | FK → `citas_consulta.id` (on delete restrict) |
+| `hc_documento_id` | integer | sí |  | FK → `hc_documentos.id` (on delete restrict); único |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(especialista_id, fecha)`, `(fecha, sede_id, estado)`, `(paciente_id, fecha)`
+
 ## `consentimiento_plantillas`
 
 | Columna | Tipo | Nulo | Default | Detalles |
@@ -278,6 +303,26 @@ Tablas: 59
 | `updated_at` | datetime | sí |  |  |
 
 Índices: `único (sede_id, nombre)`
+
+## `controles_consulta`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `cita_origen_id` | integer | no |  | FK → `citas_consulta.id` (on delete restrict); único |
+| `especialista_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `fecha_sugerida` | date | no |  |  |
+| `nota` | varchar | sí |  |  |
+| `estado` | varchar | no | `pendiente` |  |
+| `cita_agendada_id` | integer | sí |  | FK → `citas_consulta.id` (on delete restrict) |
+| `motivo_descarte` | text | sí |  |  |
+| `created_by` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(estado, fecha_sugerida)`
 
 ## `cronogramas`
 
@@ -635,6 +680,29 @@ Tablas: 59
 | `created_at` | datetime | sí |  |  |
 | `updated_at` | datetime | sí |  |  |
 | `deleted_at` | datetime | sí |  |  |
+
+## `ordenes_programa`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete restrict) |
+| `episodio_origen_id` | integer | no |  | FK → `episodios.id` (on delete restrict) |
+| `hc_documento_id` | integer | no |  | FK → `hc_documentos.id` (on delete restrict) |
+| `horas_ordenadas` | integer | no |  |  |
+| `observaciones` | text | sí |  |  |
+| `estado` | varchar | no | `pendiente` |  |
+| `episodio_destino_id` | integer | sí |  | FK → `episodios.id` (on delete restrict) |
+| `autor_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `atendida_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `atendida_at` | datetime | sí |  |  |
+| `anulada_por` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `anulada_at` | datetime | sí |  |  |
+| `motivo_anulacion` | text | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(estado, created_at)`, `(paciente_id)`
 
 ## `pacientes`
 

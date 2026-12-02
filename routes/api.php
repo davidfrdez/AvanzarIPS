@@ -15,6 +15,8 @@ use App\Http\Controllers\CatalogoRehabilitacionController;
 use App\Http\Controllers\CatalogoSimpleController;
 use App\Http\Controllers\Cie10Controller;
 use App\Http\Controllers\CitaController;
+use App\Http\Controllers\CitaConsultaController;
+use App\Http\Controllers\OrdenProgramaController;
 use App\Http\Controllers\ParametroController;
 use App\Http\Controllers\ConsentimientoLegalController;
 use App\Http\Controllers\ConsultaEspecialistaController;
@@ -198,6 +200,25 @@ Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
     Route::get('/plantillas-evolucion', [PlantillaEvolucionController::class, 'index'])->middleware('permiso:evoluciones.registrar,plantillas_evolucion.gestionar');
     Route::post('/plantillas-evolucion', [PlantillaEvolucionController::class, 'store'])->middleware('permiso:plantillas_evolucion.gestionar');
     Route::put('/plantillas-evolucion/{plantilla}', [PlantillaEvolucionController::class, 'update'])->middleware('permiso:plantillas_evolucion.gestionar');
+
+    // --- Consulta externa 4c.1–4c.3: citas, consulta (documento de HC), controles y ordenes de remision ---
+    Route::get('/citas-consulta/especialistas', [CitaConsultaController::class, 'especialistas'])->middleware('permiso:citas_consulta.gestionar');
+    Route::get('/citas-consulta', [CitaConsultaController::class, 'index'])->middleware('permiso:citas_consulta.ver,citas_consulta.gestionar');
+    Route::get('/pacientes/{paciente}/citas-consulta', [CitaConsultaController::class, 'delPaciente'])->middleware('permiso:citas_consulta.ver,citas_consulta.gestionar');
+    Route::post('/pacientes/{paciente}/citas-consulta', [CitaConsultaController::class, 'store'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/confirmar', [CitaConsultaController::class, 'confirmar'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/cancelar', [CitaConsultaController::class, 'cancelar'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/no-asistio', [CitaConsultaController::class, 'noAsistio'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/reprogramar', [CitaConsultaController::class, 'reprogramar'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/consulta', [CitaConsultaController::class, 'iniciarConsulta'])->middleware('permiso:hc.registrar');
+    Route::post('/citas-consulta/{cita}/control', [CitaConsultaController::class, 'sugerirControl'])->middleware('permiso:hc.firmar');
+    Route::get('/controles-consulta', [CitaConsultaController::class, 'controles'])->middleware('permiso:citas_consulta.ver,citas_consulta.gestionar');
+    Route::post('/controles-consulta/{control}/descartar', [CitaConsultaController::class, 'descartarControl'])->middleware('permiso:citas_consulta.gestionar');
+    Route::post('/citas-consulta/{cita}/ordenes-programa', [OrdenProgramaController::class, 'store'])->middleware('permiso:ordenes_programa.registrar');
+    Route::get('/ordenes-programa', [OrdenProgramaController::class, 'index'])->middleware(['permiso:episodios.gestionar,ordenes_programa.registrar', 'audita:ordenes_programa']);
+    Route::get('/pacientes/{paciente}/ordenes-programa', [OrdenProgramaController::class, 'delPaciente'])->middleware(['permiso:episodios.gestionar,ordenes_programa.registrar', 'audita:ordenes_programa']);
+    Route::post('/ordenes-programa/{orden}/atender', [OrdenProgramaController::class, 'atender'])->middleware('permiso:episodios.gestionar');
+    Route::post('/ordenes-programa/{orden}/anular', [OrdenProgramaController::class, 'anular'])->middleware('permiso:ordenes_programa.registrar');
 
     // --- Escalas (4a.6, WeeFIM) ---
     Route::get('/escalas/weefim/definicion', [EscalaController::class, 'definicion'])->middleware('permiso:hc.ver,hc.registrar');

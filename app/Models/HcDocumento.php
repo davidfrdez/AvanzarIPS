@@ -27,6 +27,9 @@ class HcDocumento extends Model
     /** Valoracion inicial por area (REH-01): exige `area_id` y es una por episodio y area. */
     public const TIPO_VALORACION_AREA = 'valoracion_area';
 
+    /** Consulta externa (CEX-01/02, 4c.2): nace solo desde una cita (`citas_consulta.hc_documento_id`). */
+    public const TIPO_CONSULTA_EXTERNA = 'consulta_externa';
+
     protected $table = 'hc_documentos';
 
     protected $fillable = [

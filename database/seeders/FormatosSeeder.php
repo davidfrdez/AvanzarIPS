@@ -26,6 +26,12 @@ class FormatosSeeder extends Seeder
 
     public const CODIGO_VALORACION_AREA = 'VALORACION_AREA';
 
+    /**
+     * CONSULTA_EXTERNA (CEX-02, 4c.2, decision 60 C2): se crea SIN version. Los campos salen del "Formato consulta
+     * especialista" que entregue el cliente (N1); hasta publicarlos no se puede registrar una consulta.
+     */
+    public const CODIGO_CONSULTA_EXTERNA = 'CONSULTA_EXTERNA';
+
     private const ORIGENES = [
         'Accidente de trabajo', 'Accidente de tránsito', 'Accidente rábico', 'Accidente ofídico',
         'Otro tipo de accidente', 'Evento catastrófico', 'Lesión por agresión', 'Lesión autoinfligida',
@@ -64,6 +70,12 @@ class FormatosSeeder extends Seeder
             ['clave' => 'valoracion', 'titulo' => 'Valoración', 'campos' => [$largo('valoracion', 'Valoración del área (texto libre)', true)]],
             ['clave' => 'objetivos', 'titulo' => 'Objetivos propuestos', 'campos' => [$largo('objetivos_propuestos', 'Objetivos propuestos (texto libre)')]],
             ['clave' => 'observaciones', 'titulo' => 'Observaciones', 'campos' => [$largo('observaciones', 'Observaciones')]],
+        ]);
+
+        // Sin version: no se inventan los campos de la consulta (N1).
+        Formato::firstOrCreate(['codigo' => self::CODIGO_CONSULTA_EXTERNA], [
+            'nombre' => 'Consulta externa (especialista)', 'tipo_documento' => HcDocumento::TIPO_CONSULTA_EXTERNA,
+            'servicio' => 'consulta_externa', 'activo' => true,
         ]);
     }
 

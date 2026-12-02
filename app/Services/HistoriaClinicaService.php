@@ -30,10 +30,14 @@ use Illuminate\Validation\ValidationException;
  */
 final class HistoriaClinicaService
 {
-    public function crearDocumento(Paciente $paciente, User $autor, string $formatoCodigo, ?int $episodioId, array $contenido, ?int $areaId = null): HcDocumento
+    public function crearDocumento(Paciente $paciente, User $autor, string $formatoCodigo, ?int $episodioId, array $contenido, ?int $areaId = null, bool $desdeCita = false): HcDocumento
     {
         $formato = Formato::where('codigo', $formatoCodigo)->where('activo', true)->first()
             ?? throw new ReglaNegocioException('Formato no encontrado o inactivo.');
+        // La consulta externa queda ligada a su cita (4c.2): no se crea suelta desde la HC.
+        if ($formato->tipo_documento === HcDocumento::TIPO_CONSULTA_EXTERNA && ! $desdeCita) {
+            throw new ReglaNegocioException('La consulta externa se registra desde la cita del especialista.');
+        }
         $version = $formato->versionVigente()
             ?? throw new ReglaNegocioException('El formato no tiene una version publicada.');
 
@@ -120,6 +124,9 @@ final class HistoriaClinicaService
                 'firma_hash' => self::hashDocumento($documento, $sello),
             ]);
             Auditoria::registrar(AccionAuditoria::FIRMAR, 'hc_documentos', $documento->id, ['tipo' => $documento->tipo], $documento->paciente_id);
+            if ($documento->tipo === HcDocumento::TIPO_CONSULTA_EXTERNA) {
+                ConsultaExternaService::consultaFirmada($documento);
+            }
 
             return $documento->refresh();
         });

@@ -28,6 +28,8 @@ final class CatalogoParametros
         'rehabilitacion.max_sesiones_consecutivas_objetivo' => ['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 2, 'grupo' => 'rehabilitacion', 'descripcion' => 'PENDIENTE N6 (SRS 3, reunion 2): evoluciones firmadas seguidas en que puede repetirse un objetivo del mismo paciente y area'],
         'rehabilitacion.meses_revision_programa' => ['tipo' => 'int', 'min' => 1, 'max' => 24, 'defecto' => 6, 'grupo' => 'rehabilitacion', 'descripcion' => 'Meses desde la firma hasta la revision sugerida del programa (reunion 2: ~6 meses)'],
         'rehabilitacion.max_objetivos_por_area' =>['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
+        'consulta.duracion_cita_min' => ['tipo' => 'int', 'min' => 10, 'max' => 120, 'defecto' => 30, 'grupo' => 'consulta', 'descripcion' => 'A VALIDAR (4c.1): duracion de una cita de consulta externa (minutos)'],
+        'consulta.meses_control_sugerido' => ['tipo' => 'int', 'min' => 1, 'max' => 12, 'defecto' => 3, 'grupo' => 'consulta', 'descripcion' => 'A VALIDAR (reunion 2: controles cada 3 a 6 meses): meses desde la consulta hasta el control sugerido'],
         'consentimientos.edad_mayoria' => ['tipo' => 'int', 'min' => 14, 'max' => 21, 'defecto' => 18, 'grupo' => 'consentimientos', 'descripcion' => 'A VALIDAR (PAC-08): edad desde la cual el paciente firma sus consentimientos; por debajo firma su responsable'],
     ];
 }
