@@ -1,9 +1,10 @@
 # API Avanzar IPS — Guía para el frontend
 
 **Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
-**Estado:** en desarrollo (Etapa 3 cerrada; bloque 4a aprobado; bloque 4b terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
+**Estado:** en desarrollo (Etapa 3 cerrada; bloques 4a y 4b aprobados; bloque 4c terminado y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
-- Especificación vigente (bloque 4b): [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json) (OpenAPI 3.1). Las de la Etapa 3 y el bloque 4a quedan como referencia histórica en [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json) y [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json).
+- Especificación vigente (bloque 4c): [`docs/openapi-etapa4c.json`](docs/openapi-etapa4c.json) (OpenAPI 3.1). Las anteriores quedan como referencia histórica: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json), [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json) y [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json).
+- Zona horaria: `APP_TIMEZONE` (por defecto `America/Bogota`). Las fechas "de hoy" de agenda, citas y reportes usan esa zona.
 - Documentación en vivo (solo `APP_ENV=local`): `/docs`, que genera Scramble.
 - Instalación y operación: `documentation/11-guia-instalacion.md`, en el repositorio de documentación del proyecto.
 - Esquema de BD generado desde las migraciones: [`database_schema.md`](database_schema.md).
@@ -66,7 +67,7 @@ Flujo de 3 pasos. El código caduca y admite un número limitado de intentos (ve
 
 ---
 
-> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; la rehabilitación nueva (bloque 4b) usa tablas propias y no los modifica; el resto corresponde a 4c. La fuente de verdad es `docs/openapi-etapa4b.json`.
+> **Nota:** pacientes, ingreso, historia clínica, consentimientos y WeeFIM se rediseñaron en el bloque 4a (sección siguiente). Citas, árbol clínico, terapias, los formularios heredados y el PDF siguen con el comportamiento anterior; la rehabilitación nueva (bloque 4b) y la consulta externa (bloque 4c) usan tablas propias y no los modifican. La fuente de verdad es `docs/openapi-etapa4c.json`.
 
 ## 👥 Usuarios, roles y catálogos
 
@@ -238,6 +239,45 @@ El tablero incluye el último profesional que atendió, una sugerencia que no se
 | `GET` / `POST` / `PUT` | `/api/plantillas-evolucion[/{plantilla}]` | `plantillas_evolucion.gestionar` (lectura también con `evoluciones.registrar`) |
 
 Una evolución firmada no cambia (modelo y, con `auditoria:proteger`, triggers). El número de sesión se asigna al firmar.
+
+## 🩺 Bloque 4c: consulta externa y reportes
+
+Detalle completo en `docs/openapi-etapa4c.json`. El **especialista** (`ordenes_programa.registrar` sin `citas_consulta.gestionar`) solo ve sus citas, controles y órdenes. El resto aplica el alcance por sede.
+
+### Citas y consulta (4c.1, 4c.2)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/citas-consulta/especialistas?sede_id=` | `citas_consulta.gestionar` |
+| `GET` | `/api/citas-consulta?desde=&hasta=&especialista_id=&estado=&paciente_id=` | `citas_consulta.ver` o `citas_consulta.gestionar` |
+| `GET` / `POST` | `/api/pacientes/{paciente}/citas-consulta` | ver / `citas_consulta.gestionar` (`{especialista_id, fecha, hora_inicio, motivo?, control_id?}`) |
+| `POST` | `/api/citas-consulta/{cita}/confirmar`, `/cancelar` (`{motivo}`), `/no-asistio`, `/reprogramar` (`{fecha, hora_inicio, motivo, especialista_id?}`) | `citas_consulta.gestionar` |
+| `POST` | `/api/citas-consulta/{cita}/consulta` | `hc.registrar` (solo el especialista de la cita, el mismo día). Crea el documento de HC del formato `CONSULTA_EXTERNA` |
+
+La consulta se edita y firma con las rutas de historia clínica (`PUT /api/pacientes/{p}/hc-documentos/{d}` y `POST .../firmar`). Al firmarla, la cita queda `atendida`. El documento `CONSULTA_EXTERNA` solo se crea desde una cita, y el formato no tiene versión publicada hasta que Avanzar entregue los campos (N1). La duración de la cita sale del parámetro `consulta.duracion_cita_min`. No se permiten cruces de horario para el especialista ni para el paciente.
+
+### Controles y órdenes de programa (4c.3)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `POST` | `/api/citas-consulta/{cita}/control` | `hc.firmar` (`{fecha_sugerida?, nota?}`; por defecto, la fecha + `consulta.meses_control_sugerido` meses) |
+| `GET` | `/api/controles-consulta?estado=&hasta=` | `citas_consulta.ver` o `citas_consulta.gestionar` (cada fila trae `vencido`) |
+| `POST` | `/api/controles-consulta/{control}/descartar` | `citas_consulta.gestionar` (`{motivo}`) |
+| `POST` | `/api/citas-consulta/{cita}/ordenes-programa` | `ordenes_programa.registrar` (`{horas_ordenadas, observaciones?}`; requiere la consulta firmada por el autor) |
+| `GET` | `/api/ordenes-programa?estado=`, `/api/pacientes/{paciente}/ordenes-programa` | `episodios.gestionar` o `ordenes_programa.registrar` |
+| `POST` | `/api/ordenes-programa/{orden}/atender` | `episodios.gestionar` (`{episodio_id?}`: sin él se abre un episodio de rehabilitación con origen en la consulta) |
+| `POST` | `/api/ordenes-programa/{orden}/anular` | `ordenes_programa.registrar` (solo el autor, `{motivo}`) |
+
+### Reportes (4c.4–4c.6)
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/reportes/horas?anio=&mes=&eps_id=&sede_id=&paciente_id=` | `reportes.horas` |
+| `GET` | `/api/reportes/planilla?anio=&mes=&eps_id=&sede_id=&formato=xlsx\|pdf` | `reportes.horas` (`xlsx` también exige `datos.exportar`) |
+| `GET` | `/api/reportes/indicadores?desde=&hasta=&eps_id=&sede_id=&profesional_id=&area_id=` | `dashboards.ver` |
+| `GET` | `/api/reportes/indicadores/excel?...` | `dashboards.ver` y `datos.exportar` |
+
+Hora realizada = sesión con evolución firmada (1 sesión = 1 hora, provisional, A12). El CUPS es el que tiene cada autorización (N3). Los indicadores son cifras base, sin porcentajes ni rangos 100/80/50 (N4). La planilla no reemplaza el archivo RIPS (N2). Cada descarga queda auditada (`EXPORTAR`), sin datos personales en el detalle.
 
 ### 📥 Cargas masivas por Excel
 
