@@ -47,7 +47,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Minutos de vida maxima del token (ademas del cierre por inactividad en AppServiceProvider).
+    'expiration' => (int) env('AUTH_TOKEN_EXPIRA_MINUTOS', 480),
 
     /*
     |--------------------------------------------------------------------------

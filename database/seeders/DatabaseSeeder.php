@@ -14,7 +14,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesSeeder::class,          // 1. Primero nacen los roles base (Administrador, Médico, etc.)
             EspecialidadesSeeder::class, // 2. Se crean las especialidades (1: Sin especificar, 2: Fisioterapia, etc.)
-            UsuariosSeeder::class,       // 3. Nacen los usuarios y se les asigna su rol y especialidad
+            SuperAdminSeeder::class,     // 3a. Super Admin inicial desde variables de entorno (sin credenciales en el repo)
+            SuperAdminTemporalSeeder::class, // 3c. Acceso total TEMPORAL (opcional, con vencimiento)
+            UsuariosSeeder::class,       // 3b. Profesional ficticio solo en local (SEED_DEMO_USERS=true)
             PermisosSeeder::class,       // 4. Se definen todos los permisos disponibles en el sistema
             PermisoRolSeeder::class,     // 5. Se vinculan los permisos específicos a cada rol (Tabla pivote)
             PacientesSeeder::class,      // 6. Se crea paciente de prueba ANTES de Citas 

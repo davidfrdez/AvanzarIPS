@@ -45,6 +45,11 @@ class User extends Authenticatable
         return $this->belongsTo(Rol::class, 'rol_id');
     }
 
+    public function sedes()
+    {
+        return $this->belongsToMany(Sede::class, 'usuario_sedes', 'usuario_id', 'sede_id');
+    }
+
     public function especialidad()
     {
         return $this->belongsTo(Especialidad::class, 'especialidad_id');
@@ -61,20 +66,37 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'esta_activo' => 'boolean',
+            'debe_cambiar_clave' => 'boolean',
+            'bloqueado_hasta' => 'datetime',
+            'ultimo_acceso_at' => 'datetime',
+            'acceso_expira_at' => 'datetime',
         ];
     }
+    /** Cuentas temporales: pasada la fecha, no pueden iniciar sesion ni usar tokens. */
+    public function accesoVencido(): bool
+    {
+        return $this->acceso_expira_at !== null && $this->acceso_expira_at->isPast();
+    }
+
+    /** @var list<string>|null */
+    private ?array $permisosCache = null;
+
+    /** Claves de permiso del rol del usuario (se consulta una vez por instancia). */
+    public function permisosEfectivos(): array
+    {
+        if ($this->permisosCache === null) {
+            $this->permisosCache = $this->rol
+                ? $this->rol->permisos()->pluck('vista')->all()
+                : [];
+        }
+
+        return $this->permisosCache;
+    }
+
+    /** Sin super-rol implicito: todo acceso sale de los permisos asignados al rol. */
     public function tienePermiso(string $permisoSlug): bool
     {
-        if (!$this->rol) {
-            return false;
-        }
-
-        // Administrador tiene acceso implícito a todo (super-rol).
-        if ($this->rol->nombre === 'Administrador') {
-            return true;
-        }
-
-        return $this->rol->permisos()->where('vista', $permisoSlug)->exists();
+        return in_array($permisoSlug, $this->permisosEfectivos(), true);
     }
 
     /**

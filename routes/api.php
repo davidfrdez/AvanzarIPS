@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ActividadController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CargasMasivasController;
+use App\Http\Controllers\CatalogoSimpleController;
 use App\Http\Controllers\CitaController;
+use App\Http\Controllers\ParametroController;
 use App\Http\Controllers\ConsentimientoLegalController;
 use App\Http\Controllers\ConsultaEspecialistaController;
 use App\Http\Controllers\DashboardController;
@@ -20,20 +22,18 @@ use App\Http\Controllers\PacienteImportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PdfController;
 use App\Http\Controllers\RespuestaController;
+use App\Http\Controllers\RolController;
 use App\Http\Controllers\TerapiaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // ---------------------------------------------------
-// RUTAS PÚBLICAS (No requieren token)
+// RUTAS PUBLICAS (No requieren token)
 // ---------------------------------------------------
 
-// Login con rate limiting (C10) — 5 intentos por minuto por IP+correo
+// Login con rate limiting (C10) — 5 intentos por minuto
 Route::post('auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
-
-Route::get('/roles', [UserController::class, 'roles']);
-Route::get('/especialidades', [UserController::class, 'especialidades']);
 
 Route::post('/password/forgot', [PasswordResetController::class, 'sendCode'])
     ->middleware('throttle:5,1');
@@ -44,71 +44,121 @@ Route::post('/password/reset', [PasswordResetController::class, 'resetPassword']
 
 // ---------------------------------------------------
 // RUTAS PROTEGIDAS (Requieren token Sanctum)
+// Toda ruta protegida declara su permiso con 'permiso:...' (basta uno de los listados).
+// RutasProtegidasTest falla si aparece una ruta sin permiso ni excepcion explicita.
 // ---------------------------------------------------
 
+// Rutas de sesion: accesibles aun si el usuario debe cambiar su clave.
 Route::middleware('auth:sanctum')->group(function (): void {
-    // --- Auth ---
+    Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::post('auth/cambiar-password', [AuthController::class, 'cambiarPassword'])
+        ->middleware('throttle:5,1');
+});
+
+// Resto de la API: exige token valido y que no haya cambio de clave pendiente.
+Route::middleware(['auth:sanctum', 'clave.vigente'])->group(function (): void {
+
+    // --- Catalogos de lectura (cualquier usuario autenticado) ---
+    Route::get('/especialidades', [UserController::class, 'especialidades']);
+
+    // --- Sedes y EPS (lectura para formularios; escritura con catalogos.gestionar; nunca se borran) ---
+    foreach (['sedes', 'eps'] as $catalogo) {
+        Route::get("/{$catalogo}", [CatalogoSimpleController::class, 'index'])->defaults('catalogo', $catalogo);
+        Route::post("/{$catalogo}", [CatalogoSimpleController::class, 'store'])
+            ->defaults('catalogo', $catalogo)->middleware('permiso:catalogos.gestionar');
+        Route::put("/{$catalogo}/{id}", [CatalogoSimpleController::class, 'update'])
+            ->defaults('catalogo', $catalogo)->middleware('permiso:catalogos.gestionar')->whereNumber('id');
+    }
+
+    // --- Parametros del sistema ---
+    Route::get('/parametros', [ParametroController::class, 'index'])->middleware('permiso:parametros.ver,parametros.gestionar');
+    Route::get('/parametros/{clave}/historial', [ParametroController::class, 'historial'])->middleware('permiso:parametros.ver,parametros.gestionar');
+    Route::put('/parametros/{clave}', [ParametroController::class, 'update'])->middleware('permiso:parametros.gestionar');
+
+    // --- Roles y permisos ---
+    Route::get('/roles', [RolController::class, 'index'])
+        ->middleware('permiso:roles.ver,usuarios.ver,usuarios.crear,usuarios.editar');
+    Route::get('/permisos', [RolController::class, 'permisos'])->middleware('permiso:roles.ver');
+    Route::post('/roles', [RolController::class, 'store'])->middleware('permiso:roles.gestionar');
+    Route::put('/roles/{rol}', [RolController::class, 'update'])->middleware('permiso:roles.gestionar');
 
     // --- Usuarios (Personal y Profesionales) ---
-    Route::get('/usuarios', [UserController::class, 'index']);
-    Route::post('/usuarios', [UserController::class, 'store']);
-    Route::get('/usuarios/{user}', [UserController::class, 'show']);
-    Route::put('/usuarios/{user}', [UserController::class, 'update']);              // FE-3
-    Route::delete('/usuarios/{user}', [UserController::class, 'destroy']);          // FE-3
-    Route::put('/usuarios/{user}/desactivar', [UserController::class, 'desactivar']); // FE-3
-    Route::put('/usuarios/{user}/activar', [UserController::class, 'activar']);
-    Route::get('/medicos', [UserController::class, 'medicos']);
+    Route::get('/usuarios', [UserController::class, 'index'])->middleware('permiso:usuarios.ver');
+    Route::post('/usuarios', [UserController::class, 'store'])->middleware('permiso:usuarios.crear');
+    Route::get('/usuarios/{user}', [UserController::class, 'show'])->middleware('permiso:usuarios.ver');
+    Route::put('/usuarios/{user}', [UserController::class, 'update'])->middleware('permiso:usuarios.editar');
+    Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->middleware('permiso:usuarios.editar');
+    Route::put('/usuarios/{user}/desactivar', [UserController::class, 'desactivar'])->middleware('permiso:usuarios.editar');
+    Route::put('/usuarios/{user}/activar', [UserController::class, 'activar'])->middleware('permiso:usuarios.editar');
+    Route::get('/medicos', [UserController::class, 'medicos'])
+        ->middleware('permiso:agenda.ver,citas.crear,usuarios.ver');
 
     // --- Pacientes ---
     // Carga masiva (deben ir ANTES del show con {paciente} para evitar conflicto de ruta).
-    Route::get('/pacientes/plantilla-excel', [PacienteImportController::class, 'plantilla']);
-    Route::post('/pacientes/importar-excel', [PacienteImportController::class, 'import']);
+    Route::get('/pacientes/plantilla-excel', [PacienteImportController::class, 'plantilla'])
+        ->middleware('permiso:pacientes.carga_masiva');
+    Route::post('/pacientes/importar-excel', [PacienteImportController::class, 'import'])
+        ->middleware(['permiso:pacientes.carga_masiva', 'throttle:pesado']);
 
-    Route::get('/pacientes', [PacienteController::class, 'index']);
-    Route::post('/pacientes', [PacienteController::class, 'store']);
-    Route::get('/pacientes/{paciente}', [PacienteController::class, 'show']);
-    Route::delete('/pacientes/{paciente}', [PacienteController::class, 'destroy']);
+    Route::get('/pacientes', [PacienteController::class, 'index'])->middleware(['permiso:pacientes.ver,pacientes.buscar', 'audita:pacientes']);
+    Route::post('/pacientes', [PacienteController::class, 'store'])->middleware('permiso:pacientes.crear');
+    Route::get('/pacientes/{paciente}', [PacienteController::class, 'show'])->middleware(['permiso:pacientes.ver,pacientes.buscar', 'audita:pacientes']);
+    Route::delete('/pacientes/{paciente}', [PacienteController::class, 'destroy'])->middleware('permiso:pacientes.eliminar');
 
     // --- Citas ---
-    Route::get('/citas', [CitaController::class, 'index']);
-    Route::post('/citas', [CitaController::class, 'store']);
-    Route::post('/citas/batch', [CitaController::class, 'storeBatch']);
+    Route::get('/citas', [CitaController::class, 'index'])->middleware('permiso:agenda.ver');
+    Route::post('/citas', [CitaController::class, 'store'])->middleware('permiso:citas.crear');
+    Route::post('/citas/batch', [CitaController::class, 'storeBatch'])->middleware('permiso:citas.crear');
 
     // --- Especialidades (CRUD admin) ---
-    Route::post('/especialidades', [EspecialidadController::class, 'store']);
-    Route::get('/especialidades/{especialidad}', [EspecialidadController::class, 'show']);
-    Route::put('/especialidades/{especialidad}', [EspecialidadController::class, 'update']);
-    Route::delete('/especialidades/{especialidad}', [EspecialidadController::class, 'destroy']);
+    Route::middleware('permiso:especialidades.gestionar')->group(function (): void {
+        Route::post('/especialidades', [EspecialidadController::class, 'store']);
+        Route::get('/especialidades/{especialidad}', [EspecialidadController::class, 'show']);
+        Route::put('/especialidades/{especialidad}', [EspecialidadController::class, 'update']);
+        Route::delete('/especialidades/{especialidad}', [EspecialidadController::class, 'destroy']);
+    });
 
-    // --- Árbol Clínico (FE-2 — M2) ---
-    Route::apiResource('objetivos', ObjetivoController::class);
+    // --- Arbol Clinico (FE-2 — M2) ---
+    Route::apiResource('objetivos', ObjetivoController::class)->only(['index', 'show'])
+        ->middleware('permiso:objetivos.ver,objetivos.gestionar');
+    Route::apiResource('objetivos', ObjetivoController::class)->only(['store', 'update', 'destroy'])
+        ->middleware('permiso:objetivos.gestionar');
     Route::apiResource('actividades', ActividadController::class)
         ->only(['store', 'update', 'destroy'])
-        ->parameters(['actividades' => 'actividad']);
+        ->parameters(['actividades' => 'actividad'])
+        ->middleware('permiso:objetivos.gestionar');
     Route::apiResource('respuestas', RespuestaController::class)
-        ->only(['store', 'update', 'destroy']);
+        ->only(['store', 'update', 'destroy'])
+        ->middleware('permiso:objetivos.gestionar');
 
     // --- Terapias ---
-    Route::get('/terapias', [TerapiaController::class, 'index']);
-    Route::post('/terapias', [TerapiaController::class, 'store']);
+    Route::get('/terapias', [TerapiaController::class, 'index'])->middleware(['permiso:terapias.ver', 'audita:terapias']);
+    Route::post('/terapias', [TerapiaController::class, 'store'])->middleware('permiso:terapias.registrar');
 
-    // --- Formularios Clínicos Complementarios ---
-    Route::apiResource('historias-ingreso', HistoriaClinicaIngresoController::class)->only(['index', 'store']);
-    Route::apiResource('consentimientos', ConsentimientoLegalController::class)->only(['index', 'store']);
-    Route::apiResource('ordenes-medicas', OrdenMedicaController::class)->only(['index', 'store']);
-    Route::apiResource('consultas-especialistas', ConsultaEspecialistaController::class)->only(['index', 'store']);
-    Route::apiResource('escalas-weefim', EscalaWeefimController::class)->only(['index', 'store']);
+    // --- Formularios Clinicos Complementarios ---
+    foreach ([
+        'historias-ingreso' => HistoriaClinicaIngresoController::class,
+        'consentimientos' => ConsentimientoLegalController::class,
+        'ordenes-medicas' => OrdenMedicaController::class,
+        'consultas-especialistas' => ConsultaEspecialistaController::class,
+        'escalas-weefim' => EscalaWeefimController::class,
+    ] as $ruta => $controlador) {
+        Route::get("/{$ruta}", [$controlador, 'index'])->middleware(['permiso:clinica.ver', "audita:{$ruta}"]);
+        Route::post("/{$ruta}", [$controlador, 'store'])->middleware('permiso:clinica.registrar');
+    }
 
-    // --- Reportería y Dashboard ---
+    // --- Reporteria y Dashboard ---
+    // Cualquier usuario autenticado; el controlador solo incluye los bloques de los modulos que el usuario puede ver.
     Route::get('/dashboard/metrics', [DashboardController::class, 'metrics']);
-    Route::get('/auditoria', [AuditoriaController::class, 'index']);
+    Route::get('/auditoria', [AuditoriaController::class, 'index'])->middleware(['permiso:auditoria.ver', 'audita:auditoria_cambios']);
 
-    // --- Exportación ---
-    Route::get('/pacientes/{id}/exportar-historia', [PdfController::class, 'descargarHistoria']);
+    // --- Exportacion ---
+    Route::get('/pacientes/{id}/exportar-historia', [PdfController::class, 'descargarHistoria'])
+        ->middleware(['permiso:historial.ver', 'throttle:pesado', 'audita:historial_pdf']);
 
-    // --- Cargas masivas (catálogo + plantillas ejemplo) ---
-    Route::get('/cargas-masivas', [CargasMasivasController::class, 'index']);
-    Route::get('/cargas-masivas/citas/plantilla', [CargasMasivasController::class, 'plantillaCitas']);
-    Route::get('/cargas-masivas/usuarios/plantilla', [CargasMasivasController::class, 'plantillaUsuarios']);
+    // --- Cargas masivas (catalogo + plantillas ejemplo) ---
+    Route::get('/cargas-masivas', [CargasMasivasController::class, 'index'])->middleware('permiso:pacientes.carga_masiva');
+    Route::get('/cargas-masivas/citas/plantilla', [CargasMasivasController::class, 'plantillaCitas'])->middleware('permiso:citas.crear');
+    Route::get('/cargas-masivas/usuarios/plantilla', [CargasMasivasController::class, 'plantillaUsuarios'])->middleware('permiso:usuarios.crear');
 });

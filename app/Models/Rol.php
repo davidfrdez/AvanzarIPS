@@ -10,6 +10,11 @@ class Rol extends Model
     protected $table = 'roles';
 
     protected $fillable = ['nombre'];
+
+    protected function casts(): array
+    {
+        return ['es_sistema' => 'boolean'];
+    }
     public function usuarios()
     {
         // Un rol tiene muchos usuarios

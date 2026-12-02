@@ -31,6 +31,8 @@ final class UpdateUserRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'rol_id' => ['sometimes', 'required', 'integer', 'exists:roles,id'],
+            'sedes' => ['sometimes', 'array'],
+            'sedes.*' => ['integer', 'exists:sedes,id'],
             'especialidad_id' => ['nullable', 'integer', 'exists:especialidades,id'],
             'password' => [
                 'sometimes', 'nullable', 'string',

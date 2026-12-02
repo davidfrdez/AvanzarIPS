@@ -10,6 +10,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class UserController extends Controller
@@ -21,22 +22,23 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        $user = $this->userService->createUser($request->validated());
+        $user = $this->userService->createUser($request->validated(), $request->user());
 
-        return (new UserResource($user->load(['rol', 'especialidad'])))
+        return (new UserResource($user->load(['rol', 'especialidad', 'sedes'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
-        $updated = $this->userService->updateUser($user, $request->validated());
-        return new UserResource($updated->load(['rol', 'especialidad']));
+        $updated = $this->userService->updateUser($user, $request->validated(), $request->user());
+
+        return new UserResource($updated->load(['rol', 'especialidad', 'sedes']));
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
-        $this->userService->softDelete($user);
+        $this->userService->softDelete($user, $request->user());
 
         return response()->json([
             'status' => 'success',
@@ -44,29 +46,34 @@ class UserController extends Controller
         ]);
     }
 
-    public function desactivar(User $user): UserResource
+    public function desactivar(Request $request, User $user): UserResource
     {
         return new UserResource(
-            $this->userService->desactivar($user)->load(['rol', 'especialidad'])
+            $this->userService->desactivar($user, $request->user())->load(['rol', 'especialidad', 'sedes'])
         );
     }
 
-    public function activar(User $user): UserResource
+    public function activar(Request $request, User $user): UserResource
     {
         return new UserResource(
-            $this->userService->activar($user)->load(['rol', 'especialidad'])
+            $this->userService->activar($user, $request->user())->load(['rol', 'especialidad', 'sedes'])
         );
     }
 
     public function show(User $user): UserResource
     {
-        return new UserResource($user->load(['rol.permisos', 'especialidad']));
+        return new UserResource($user->load(['rol.permisos', 'especialidad', 'sedes']));
     }
 
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
         return UserResource::collection(
-            $this->userService->getAllUsers()
+            $this->userService->listar([
+                'buscar' => $request->query('buscar'),
+                'rol_id' => $request->query('rol_id'),
+                'sede_id' => $request->query('sede_id'),
+                'activo' => $request->has('activo') ? $request->boolean('activo') : null,
+            ], (int) $request->query('por_pagina', 50))
         );
     }
 

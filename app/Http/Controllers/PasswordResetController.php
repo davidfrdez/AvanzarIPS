@@ -7,70 +7,60 @@ namespace App\Http\Controllers;
 use App\Mail\SendResetCode;
 use App\Models\PasswordResetCode;
 use App\Models\User;
+use App\Support\Parametros;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Throwable;
 
 class PasswordResetController extends Controller
 {
+    /** Respuesta identica exista o no el correo (evita enumerar usuarios). */
     public function sendCode(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'correo' => 'required|email|exists:usuarios,correo',
-        ]);
+        $data = $request->validate(['correo' => 'required|email']);
 
-        PasswordResetCode::where('correo', $data['correo'])->delete();
+        $user = User::where('correo', $data['correo'])->where('esta_activo', true)->first();
 
-        // Código de 8 caracteres alfanuméricos (~ 36^8 = 2.8B combinaciones).
-        $code = Str::upper(Str::random(8));
+        if ($user) {
+            PasswordResetCode::where('correo', $data['correo'])->delete();
 
-        PasswordResetCode::create([
-            'correo' => $data['correo'],
-            'code' => $code,
-            'created_at' => now(),
-        ]);
+            // 8 caracteres alfanumericos; se guarda solo su hash.
+            $code = Str::upper(Str::random(8));
 
-        try {
-            Mail::to($data['correo'])->send(new SendResetCode($code, config('app.frontend_url', 'http://localhost:3000')));
-        } catch (Throwable $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Guardado en BD, pero falló el envío: ' . $e->getMessage(),
-            ], 500);
+            PasswordResetCode::create([
+                'correo' => $data['correo'],
+                'code' => Hash::make($code),
+                'created_at' => now(),
+            ]);
+
+            try {
+                Mail::to($data['correo'])->send(new SendResetCode($code, config('app.frontend_url')));
+            } catch (Throwable $e) {
+                // Se registra el error sin datos personales y no se informa al cliente.
+                Log::error('Fallo el envio del codigo de recuperacion', ['exception' => $e::class]);
+            }
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Código generado y enviado a ' . $data['correo'],
+            'message' => 'Si el correo está registrado, recibirás un código de recuperación.',
         ]);
     }
 
     public function validateCode(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'correo' => 'required|email|exists:usuarios,correo',
+            'correo' => 'required|email',
             'code' => 'required|string',
         ]);
 
-        $record = PasswordResetCode::where('correo', $data['correo'])
-            ->where('code', $data['code'])
-            ->first();
-
-        if (!$record) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'El código es incorrecto.',
-            ], 422);
-        }
-
-        if ($record->created_at->addMinutes(5)->isPast()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'El código ha expirado (máximo 5 minutos).',
-            ], 422);
+        if (! $this->codigoValido($data['correo'], $data['code'])) {
+            return $this->errorCodigo();
         }
 
         return response()->json([
@@ -82,29 +72,71 @@ class PasswordResetController extends Controller
     public function resetPassword(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'correo' => 'required|email|exists:usuarios,correo',
+            'correo' => 'required|email',
             'code' => 'required|string',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()],
         ]);
 
-        $record = PasswordResetCode::where('correo', $data['correo'])
-            ->where('code', $data['code'])
-            ->first();
-
-        if (!$record || $record->created_at->addMinutes(5)->isPast()) {
-            return response()->json(['message' => 'Sesión expirada'], 422);
+        if (! $this->codigoValido($data['correo'], $data['code'])) {
+            return $this->errorCodigo();
         }
 
-        // C11: usar save() (no update masivo) para disparar el trait Auditable.
-        $user = User::where('correo', $data['correo'])->firstOrFail();
-        $user->password = Hash::make($data['password']);
+        $user = User::where('correo', $data['correo'])->where('esta_activo', true)->first();
+
+        if (! $user) {
+            return $this->errorCodigo();
+        }
+
+        $user->password = $data['password']; // cast 'hashed'
         $user->save();
 
-        $record->delete();
+        // Desbloquea, quita la obligacion de cambio y cierra sesiones abiertas.
+        User::whereKey($user->id)->update([
+            'intentos_fallidos' => 0,
+            'bloqueado_hasta' => null,
+            'debe_cambiar_clave' => false,
+        ]);
+        $user->tokens()->delete();
+
+        PasswordResetCode::where('correo', $data['correo'])->delete();
 
         return response()->json([
             'status' => 'success',
             'message' => 'Contraseña actualizada con éxito',
         ]);
+    }
+
+    /** Valida codigo, expiracion e intentos; cuenta cada fallo y borra el codigo al agotarse. */
+    private function codigoValido(string $correo, string $code): bool
+    {
+        $record = PasswordResetCode::where('correo', $correo)->latest('id')->first();
+
+        if (! $record) {
+            return false;
+        }
+
+        $expirado = $record->created_at->addMinutes(Parametros::int('seguridad.otp_minutos'))->isPast();
+
+        if ($expirado || $record->intentos >= Parametros::int('seguridad.otp_max_intentos')) {
+            $record->delete();
+
+            return false;
+        }
+
+        if (! Hash::check(Str::upper($code), $record->code)) {
+            PasswordResetCode::whereKey($record->id)->increment('intentos');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function errorCodigo(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'El código es incorrecto o ha expirado.',
+        ], 422);
     }
 }

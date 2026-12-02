@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+/**
+ * Definicion de los parametros editables sin despliegue (ADM-07).
+ * Cada uno: tipo, rango, valor por defecto, grupo y descripcion. El valor vigente vive en la
+ * tabla `parametros`; si no hay fila se usa `defecto` (o el valor de config/seguridad.php).
+ * Los marcados PENDIENTE dependen de una respuesta del cliente (ver 10-pendientes-validacion.md).
+ */
+final class CatalogoParametros
+{
+    /** @var array<string, array{tipo: string, min: int, max: int, defecto: int, grupo: string, descripcion: string}> */
+    public const DEFINICION = [
+        'seguridad.max_intentos' => ['tipo' => 'int', 'min' => 3, 'max' => 20, 'defecto' => 5, 'grupo' => 'seguridad', 'descripcion' => 'Intentos fallidos de login antes de bloquear la cuenta'],
+        'seguridad.bloqueo_minutos' => ['tipo' => 'int', 'min' => 1, 'max' => 1440, 'defecto' => 15, 'grupo' => 'seguridad', 'descripcion' => 'Minutos de bloqueo tras exceder los intentos'],
+        'seguridad.inactividad_minutos' => ['tipo' => 'int', 'min' => 5, 'max' => 240, 'defecto' => 15, 'grupo' => 'seguridad', 'descripcion' => 'Minutos de inactividad antes de cerrar la sesion'],
+        'seguridad.token_expira_minutos' => ['tipo' => 'int', 'min' => 15, 'max' => 1440, 'defecto' => 480, 'grupo' => 'seguridad', 'descripcion' => 'Vida maxima de una sesion en minutos'],
+        'seguridad.otp_minutos' => ['tipo' => 'int', 'min' => 1, 'max' => 60, 'defecto' => 5, 'grupo' => 'seguridad', 'descripcion' => 'Minutos de validez del codigo de recuperacion'],
+        'seguridad.otp_max_intentos' => ['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 5, 'grupo' => 'seguridad', 'descripcion' => 'Intentos permitidos del codigo de recuperacion'],
+        'agenda.duracion_sesion_min' => ['tipo' => 'int', 'min' => 15, 'max' => 120, 'defecto' => 45, 'grupo' => 'agenda', 'descripcion' => 'Duracion de una sesion de rehabilitacion (minutos)'],
+        'agenda.minutos_habilitacion_evolucion' => ['tipo' => 'int', 'min' => 0, 'max' => 45, 'defecto' => 15, 'grupo' => 'agenda', 'descripcion' => 'PENDIENTE N7 (5 o 15): minutos antes del fin de la sesion en que se habilita la evolucion'],
+        'agenda.capacidad_consultorio_min' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 3, 'grupo' => 'agenda', 'descripcion' => 'Pacientes minimos por consultorio'],
+        'agenda.capacidad_consultorio_max' => ['tipo' => 'int', 'min' => 1, 'max' => 20, 'defecto' => 7, 'grupo' => 'agenda', 'descripcion' => 'Pacientes maximos recomendados por consultorio'],
+        'rehabilitacion.max_objetivos_por_area' => ['tipo' => 'int', 'min' => 1, 'max' => 10, 'defecto' => 4, 'grupo' => 'rehabilitacion', 'descripcion' => 'Objetivos maximos por area en el programa de un paciente'],
+    ];
+}

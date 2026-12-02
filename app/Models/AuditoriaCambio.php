@@ -23,6 +23,7 @@ class AuditoriaCambio extends Model
         'accion',
         'nombre_tabla',
         'registro_id',
+        'paciente_id',
         'detalles',
         'ip',
         'user_agent',

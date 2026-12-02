@@ -27,6 +27,8 @@ final class StoreUserRequest extends FormRequest
                 Rule::unique('usuarios', 'correo')->whereNull('deleted_at'),
             ],
             'rol_id' => ['required', 'integer', 'exists:roles,id'],
+            'sedes' => ['sometimes', 'array'],
+            'sedes.*' => ['integer', 'exists:sedes,id'],
             'especialidad_id' => ['nullable', 'integer', 'exists:especialidades,id'],
             'password' => [
                 'required', 'string',

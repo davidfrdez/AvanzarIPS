@@ -1,134 +1,103 @@
-# 🔐 API Avanzar IPS — Documentación Oficial para Frontend (React)
+# API Avanzar IPS — Guía para el frontend
 
-**Stack:** Laravel 13 · PHP 8.3 · MySQL · Sanctum
-**Base URL local:** `http://localhost:8000`
-**Cumplimiento:** Ley 2015 (HCE inmodificable y trazable) + Ley 1581 (Protección de Datos Personales — Colombia).
+**Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
+**Estado:** en desarrollo (Etapa 3 cerrada). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
----
-
-## 📚 Documentación interactiva (auto-generada)
-
-La API genera y sirve su propia documentación OpenAPI 3.1 a partir del código tipado (FormRequests, Resources, Enums, DTOs). **Se levanta automáticamente con `php artisan serve` — no requiere comandos extra ni anotaciones manuales.**
-
-| URL | Herramienta | Descripción |
-|-----|-------------|-------------|
-| **`/docs`** | **Scalar** (recomendado) | UI moderna con dark mode, "Try It" en vivo, búsqueda y client SDK preview. |
-| `/docs/api` | Stoplight Elements | UI clásica de Scramble. Funcional como fallback. |
-| `/docs/api.json` | OpenAPI 3.1 spec | Spec crudo. Útil para importar en Postman/Insomnia o generar SDKs. |
-
-> **Cómo probar endpoints protegidos desde Scalar:**
-> 1. Hacer `POST /api/auth/login` desde la propia UI.
-> 2. Copiar el `data.token` de la respuesta.
-> 3. En Scalar, click en el candado superior y pegarlo como Bearer Token.
-> 4. Probar cualquier endpoint protegido.
+- Especificación congelada de la Etapa 3: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json) (OpenAPI 3.1).
+- Documentación en vivo (solo `APP_ENV=local`): `/docs`, que genera Scramble.
+- Instalación y operación: `documentation/11-guia-instalacion.md`, en el repositorio de documentación del proyecto.
+- Esquema de BD generado desde las migraciones: [`database_schema.md`](database_schema.md).
 
 ---
 
-## 🚀 Quickstart
+## Quickstart
 
 ```bash
-git clone https://github.com/davidfrdez/AvanzarIPS.git
-cd AvanzarIPS
 composer install
-cp .env.example .env
+cp .env.example .env          # no reutilizar el .env versionado
 php artisan key:generate
-# Configura DB en .env (mysql / avanzar)
+# Definir DB_* y SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD (ver .env.example)
 php artisan migrate --seed
-php artisan serve            # http://127.0.0.1:8000
-# Documentación interactiva: http://127.0.0.1:8000/docs
-```
-
-**Headers obligatorios** en todas las requests:
-```
-Accept: application/json
-Content-Type: application/json
-Authorization: Bearer <token>          # solo en endpoints protegidos
+php artisan serve             # http://127.0.0.1:8000
+php artisan test              # SQLite en memoria
 ```
 
 ---
 
-## 🔑 Autenticación (Sanctum)
+## Autenticación (Sanctum + cookie HttpOnly)
 
-| Método | Ruta | Auth | Descripción |
-|--------|------|------|-------------|
-| `POST` | `/api/auth/login` | Pública | Login. Rate-limit `5/min`. Devuelve `{token, user}`. |
-| `POST` | `/api/auth/logout` | 🔒 Bearer | Revoca el token actual. |
+| Método | Ruta | Acceso | Descripción |
+|--------|------|--------|-------------|
+| `POST` | `/api/auth/login` | Pública (5/min) | Valida las credenciales y deja el token en la cookie `avanzar_token` (HttpOnly, SameSite=Lax) |
+| `GET`  | `/api/auth/me` | Sesión | Usuario, `permisos` efectivos y `debe_cambiar_clave` |
+| `POST` | `/api/auth/cambiar-password` | Sesión | `{password_actual, password, password_confirmation}` |
+| `POST` | `/api/auth/logout` | Sesión | Revoca el token y borra la cookie |
 
-### `POST /api/auth/login`
-**Body:**
-```json
-{ "correo": "santiagodavid980@gmail.com", "password": "admin1234" }
-```
-**Response 200:**
+Reglas para el navegador:
+- Enviar `credentials: "include"`, `Accept: application/json` y `X-Requested-With: XMLHttpRequest`. Este último es obligatorio en POST, PUT y DELETE porque es la defensa CSRF.
+- El token **no** se devuelve en el cuerpo del login. Con `AUTH_TOKEN_EN_RESPUESTA=true` sí se devuelve (`data.token`), y entonces se usa como `Authorization: Bearer`. Esto es solo para clientes que no son navegador.
+- Si `debe_cambiar_clave` es `true`, el resto de la API responde `403` hasta que se cambie la clave.
+- Bloqueo tras N intentos fallidos, cierre por inactividad y expiración del token: todos se configuran en `parametros`.
+
+**Respuesta 200 del login:**
 ```json
 {
   "status": "success",
   "message": "Ingreso exitoso",
   "data": {
-    "token": "1|abc...",
-    "user": {
-      "id": 1, "nombre": "David", "correo": "santiagodavid980@gmail.com",
-      "esta_activo": true, "rol_id": 1,
-      "rol": { "id": 1, "nombre": "Administrador" },
-      "permisos": ["usuarios.ver","usuarios.crear",...],
-      "especialidad_id": 1,
-      "especialidad": { "id": 1, "nombre": "..." }
-    }
+    "user": { "id": 1, "nombre": "…", "correo": "…", "esta_activo": true, "rol_id": 4,
+              "rol": { "id": 4, "nombre": "Superadmin" }, "permisos": ["usuarios.ver", "…"] },
+    "debe_cambiar_clave": true
   }
 }
 ```
 
 ---
 
-## 📧 Recuperación de Contraseña (OTP)
+## Recuperación de contraseña (OTP)
 
-Flujo de 3 pasos. Código alfanumérico de **8 caracteres**, válido por **5 minutos**. Cada endpoint tiene rate-limit propio.
+Flujo de 3 pasos. El código caduca y admite un número limitado de intentos (ver `parametros`). Las respuestas son idénticas exista o no el correo.
 
-| Método | Ruta | Auth | Body |
-|--------|------|------|------|
+| Método | Ruta | Acceso | Body |
+|--------|------|--------|------|
 | `POST` | `/api/password/forgot`   | Pública (5/min) | `{correo}` |
 | `POST` | `/api/password/validate` | Pública (10/min) | `{correo, code}` |
 | `POST` | `/api/password/reset`    | Pública (5/min) | `{correo, code, password, password_confirmation}` |
 
 ---
 
-## 👥 Usuarios y Catálogos
+> **Nota:** las secciones de módulos clínicos que siguen (pacientes, citas, árbol clínico, terapias, formularios, PDF) describen el comportamiento heredado. Hoy cada ruta exige un permiso (ver RBAC) y su rediseño corresponde a la Etapa 4. La fuente de verdad es `docs/openapi-etapa3.json`.
 
-| Método | Ruta | Auth | Permiso requerido |
-|--------|------|------|-------------------|
-| `GET`    | `/api/roles`                       | Pública | — |
-| `GET`    | `/api/especialidades`              | Pública | — |
-| `POST`   | `/api/especialidades`              | 🔒 | `especialidades.gestionar` |
-| `GET`    | `/api/especialidades/{id}`         | 🔒 | — |
-| `PUT`    | `/api/especialidades/{id}`         | 🔒 | `especialidades.gestionar` |
-| `DELETE` | `/api/especialidades/{id}`         | 🔒 | `especialidades.gestionar` |
-| `GET`    | `/api/usuarios`                    | 🔒 | `usuarios.ver` |
-| `POST`   | `/api/usuarios`                    | 🔒 | `usuarios.crear` |
-| `GET`    | `/api/usuarios/{user}`             | 🔒 | `usuarios.ver` |
-| `PUT`    | `/api/usuarios/{user}`             | 🔒 | `usuarios.editar` |
-| `DELETE` | `/api/usuarios/{user}`             | 🔒 | `usuarios.editar` (soft delete) |
-| `PUT`    | `/api/usuarios/{user}/desactivar`  | 🔒 | `usuarios.editar` |
-| `PUT`    | `/api/usuarios/{user}/activar`     | 🔒 | `usuarios.editar` |
-| `GET`    | `/api/medicos`                     | 🔒 | — |
+## 👥 Usuarios, roles y catálogos
 
-> **Super-rol Administrador:** los usuarios con rol `Administrador` reciben automáticamente todos los permisos sin necesidad de asignación explícita.
+| Método | Ruta | Permiso requerido (basta uno) |
+|--------|------|-------------------------------|
+| `GET`    | `/api/roles`                       | `roles.ver`, `usuarios.ver`, `usuarios.crear`, `usuarios.editar` |
+| `GET`    | `/api/permisos`                    | `roles.ver` |
+| `POST` / `PUT` | `/api/roles`, `/api/roles/{rol}` | `roles.gestionar` (sin borrado; los roles de sistema conservan su nombre) |
+| `GET`    | `/api/especialidades`              | Sesión |
+| `POST` / `GET` / `PUT` / `DELETE` | `/api/especialidades[/{id}]` | `especialidades.gestionar` |
+| `GET`    | `/api/sedes`, `/api/eps`           | Sesión |
+| `POST` / `PUT` | `/api/sedes[/{id}]`, `/api/eps[/{id}]` | `catalogos.gestionar` (nunca se borran) |
+| `GET`    | `/api/parametros`, `/api/parametros/{clave}/historial` | `parametros.ver`, `parametros.gestionar` |
+| `PUT`    | `/api/parametros/{clave}`          | `parametros.gestionar` (queda en historial) |
+| `GET`    | `/api/usuarios`                    | `usuarios.ver`. **Paginado** (`data`, `links`, `meta`). Filtros: `buscar`, `rol_id`, `sede_id`, `activo`, `por_pagina` |
+| `POST`   | `/api/usuarios`                    | `usuarios.crear` |
+| `GET`    | `/api/usuarios/{user}`             | `usuarios.ver` |
+| `PUT`    | `/api/usuarios/{user}`             | `usuarios.editar` |
+| `DELETE` | `/api/usuarios/{user}`             | `usuarios.editar` (borrado lógico y revocación de sesiones) |
+| `PUT`    | `/api/usuarios/{user}/desactivar`, `/activar` | `usuarios.editar` |
+| `GET`    | `/api/medicos`                     | `agenda.ver`, `citas.crear`, `usuarios.ver` |
+
+Reglas:
+- Al crear un usuario, o cuando un administrador le fija la clave, el usuario debe cambiarla en su siguiente ingreso.
+- Nadie puede desactivarse, borrarse ni cambiarse el rol a sí mismo.
+- No se pueden asignar roles con permisos administrativos que el actor no tenga.
 
 ### `POST /api/usuarios`
-**Body:**
 ```json
-{
-  "nombre": "Profe Test",
-  "correo": "prof@test.com",
-  "rol_id": 2,
-  "especialidad_id": 1,
-  "password": "Profesor1"
-}
-```
-
-### `PUT /api/usuarios/{user}`
-**Body (todos los campos opcionales):**
-```json
-{ "nombre": "Nuevo Nombre", "rol_id": 3, "password": "Nueva1234" }
+{ "nombre": "Profesional Ficticio", "correo": "ficticio@example.invalid", "rol_id": 2,
+  "especialidad_id": 1, "sedes": [1], "password": "<contraseña>" }
 ```
 
 ---
@@ -528,96 +497,52 @@ Todos requieren autenticación. Los modelos correspondientes auditan create/upda
 
 ---
 
-## 📊 Dashboard y Auditoría
+## Dashboard y auditoría
 
-| Método | Ruta | Auth |
-|--------|------|------|
-| `GET` | `/api/dashboard/metrics` | 🔒 (Admin) |
-| `GET` | `/api/auditoria`         | 🔒 (Admin) |
+| Método | Ruta | Acceso |
+|--------|------|--------|
+| `GET` | `/api/dashboard/metrics` | Cualquier usuario con sesión. Solo incluye los bloques de los módulos que el usuario puede ver (`usuarios`, `pacientes`, `agenda`, `terapias`, `seguridad`) |
+| `GET` | `/api/auditoria` | `auditoria.ver`. Paginado. Filtros: `usuario_id`, `accion`, `recurso`, `registro_id`, `paciente_id`, `desde`, `hasta`, `por_pagina` (máx. 100) |
 
-`GET /api/auditoria` devuelve el registro **append-only** de cambios del sistema. Cada entrada incluye `usuario_id`, `accion`, `nombre_tabla`, `registro_id`, `ip`, `user_agent` y `created_at`. **Cualquier intento de UPDATE/DELETE sobre `auditoria_cambios` lanza excepción** (Ley 2015).
-
-**Acciones registradas** (`accion`): `CREAR`, `EDITAR`, `ELIMINAR`, `RESTAURAR`, `CONSULTAR`, `CARGA_MASIVA`. Las cargas masivas escriben **un registro de batch** (con `registro_id=0` y un resumen JSON en `detalles`) **además** de los registros individuales por cada fila insertada — útil para auditar quién subió qué archivo, cuándo y cuántas filas resultaron en error.
-
----
-
-## 📄 Exportación PDF
-
-| Método | Ruta | Auth |
-|--------|------|------|
-| `GET` | `/api/pacientes/{id}/exportar-historia` | 🔒 |
-
-Descarga el PDF consolidado siguiendo el **formato oficial F-GDG-020 EVOLUCIÓN DE PACIENTE** de Avanzar IPS:
-- Encabezado con logo, código `F-GDG-020`, "Documento Controlado".
-- Sección **Recepción**: Nombre, Identificación, EPS, Edad, Sexo (M/F en cajitas) y Diagnóstico.
-- Tabla de evoluciones: `Fecha | Hora | Área | Atención, Actividad y/o Procedimiento`, con firma del profesional bajo cada registro (Nombre, Correo, Especialidad, AVANZAR IPS).
-- El campo **Área** se abrevia automáticamente desde la especialidad: `PSICO`, `FONO`, `FISIO`, `T.O.`, `VISIO`.
+La auditoría (`auditoria_cambios`) es **append-only**:
+- Eloquent impide editar o borrar registros, y `php artisan auditoria:proteger` agrega triggers en la base de datos.
+- Se registran: altas, ediciones, bajas, inicios y cierres de sesión, ingresos fallidos, bloqueos de cuenta y lecturas de datos clínicos (`CONSULTAR`). La propia consulta de la auditoría también queda registrada.
+- El campo `detalles` guarda **nombres** de campos y solo los valores de una lista blanca (estados, ids, banderas). Nunca guarda datos personales ni hashes.
 
 ---
 
-## 🔐 RBAC (Permisos por Rol)
+## RBAC (permisos por rol)
 
-| Rol | Permisos |
-|-----|----------|
-| **Administrador** | (todos, super-rol) — incluye `usuarios.*`, `roles.gestionar`, `objetivos.gestionar`, **`especialidades.gestionar`**, `auditoria.ver`, `pacientes.carga_masiva`, `usuarios.reset_password` |
-| **Coordinador** | `dashboards.ver`, `historial.ver`, `pdf.aprobar`, `pdf.masivo`, `datos.exportar` |
-| **Medico** | `agenda.ver`, `pacientes.buscar`, `pacientes.crear`, `terapias.registrar`, `terapias.firmar`, `terapias.notas_libres` |
-
-Ver `database/seeders/PermisosSeeder.php` y `PermisoRolSeeder.php` para el catálogo completo.
+- Cada ruta declara su permiso con el middleware `permiso:a,b`, que exige al menos uno de los listados. Una prueba estructural (`RbacTest`) falla si aparece una ruta sin permiso ni excepción documentada.
+- Catálogo (31 permisos) y roles base: `app/Support/CatalogoPermisos.php`. La matriz completa está en `documentation/07-roles-permisos.md`.
+- `Superadmin` administra (usuarios, roles, parámetros, catálogos, auditoría) y **no** lee datos clínicos. `Administrador` no tiene acceso total.
+- Ningún usuario puede asignar permisos administrativos que no tenga, ni quitarse a sí mismo el rol, ni dejar el sistema sin gestor de roles.
 
 ---
 
-## ⚠️ Códigos de respuesta esperables
+## Códigos de respuesta
 
 | Código | Cuándo |
 |--------|--------|
-| `200`  | OK (lectura, update, delete) |
-| `201`  | Recurso creado |
-| `401`  | Sin token o token inválido |
-| `403`  | Token válido pero sin permiso (RBAC) |
-| `404`  | Recurso no encontrado |
-| `409`  | Conflicto (ej. eliminar nodo del árbol con hijos) |
-| `422`  | Validación fallida / error de negocio (ej. cita con colisión de horario del profesional) |
-| `429`  | Rate limit excedido (login y password reset) |
+| `200` / `201` | OK / creado |
+| `401` | Sin sesión, sesión vencida o inactiva, cuenta desactivada o vencida |
+| `403` | Sin permiso, o con cambio de clave pendiente |
+| `404` | Recurso no encontrado (solo después de autorizar) |
+| `409` | Conflicto (p. ej. borrar un nodo del árbol que tiene hijos) |
+| `422` | Validación o regla de negocio (`code: regla_negocio`) |
+| `429` | Límite de peticiones (login, OTP y operaciones pesadas) |
 
 ---
 
-## 🗄️ Setup de BD para desarrollo
+## Datos de desarrollo
 
 ```bash
-php artisan migrate:fresh --seed   # crea tablas + seeders (admin, médico, objetivos)
+php artisan migrate:fresh --seed
 ```
 
-Credenciales de prueba (de `UsuariosSeeder`):
-- **Admin:** `santiagodavid980@gmail.com` / `admin1234`
-- **Médico:** `fepiperuiz11@gmail.com` / `admin1234`
-
----
-
-## 🧪 Tests rápidos con curl
-
-```bash
-# Login
-TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"correo":"santiagodavid980@gmail.com","password":"admin1234"}' \
-  | php -r 'echo json_decode(file_get_contents("php://stdin"))->data->token;')
-
-# Listar pacientes
-curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/pacientes
-
-# Crear objetivo
-curl -X POST http://127.0.0.1:8000/api/objetivos \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"nombre":"Test","descripcion":"Probando"}'
-
-# Carga masiva: descargar plantilla y subirla rellena
-curl -H "Authorization: Bearer $TOKEN" \
-  http://127.0.0.1:8000/api/pacientes/plantilla-excel -o plantilla_pacientes.xlsx
-curl -X POST http://127.0.0.1:8000/api/pacientes/importar-excel \
-  -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" \
-  -F "archivo=@plantilla_pacientes.xlsx"
-```
+- **Superadmin:** se crea con `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`, y debe cambiar la clave al primer ingreso.
+- **Cuenta temporal de acceso total (opcional):** se crea con `SUPERADMIN_TEMP_*` y vence a los N días. Hay que retirarla antes de operar con datos reales.
+- **Usuario demo (solo local):** con `SEED_DEMO_USERS=true` se crea un usuario ficticio con clave aleatoria, que se muestra una vez en la consola.
 
 ---
 

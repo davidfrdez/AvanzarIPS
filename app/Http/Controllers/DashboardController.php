@@ -1,73 +1,75 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use App\Models\AuditoriaCambio;
+use App\Models\Cita;
 use App\Models\Paciente;
 use App\Models\Terapia;
-use App\Models\Cita;
 use App\Models\User;
-use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
+/**
+ * Dashboard minimo (M3): solo conteos reales, sin graficos ni datos personales.
+ * Cada bloque aparece unicamente si el usuario tiene el permiso de ese modulo, asi que cualquier rol
+ * autenticado puede consultar el endpoint y ve solo lo suyo. Los indicadores de negocio (cumplimiento,
+ * 100/80/50 %) quedan para M7/M10 y dependen de N4.
+ */
 class DashboardController extends Controller
 {
     public function metrics(Request $request): JsonResponse
     {
-        // Seguridad: Idealmente validar si el usuario tiene rol de Administrador
-        // if ($request->user()->rol_id !== 1) return response()->json(['error' => 'No autorizado'], 403);
+        /** @var User $usuario */
+        $usuario = $request->user();
+        $ahora = now();
+        $bloques = [];
 
-        $now = Carbon::now();
-        $startOfMonth = $now->copy()->startOfMonth();
-        $endOfMonth = $now->copy()->endOfMonth();
+        if ($usuario->tienePermiso('usuarios.ver')) {
+            $bloques['usuarios'] = [
+                'activos' => User::where('esta_activo', true)->count(),
+                'inactivos' => User::where('esta_activo', false)->count(),
+                'bloqueados' => User::where('bloqueado_hasta', '>', $ahora)->count(),
+                'con_cambio_de_clave_pendiente' => User::where('esta_activo', true)->where('debe_cambiar_clave', true)->count(),
+            ];
+        }
 
-        // 1. Métricas Generales (Contadores)
-        $totalPacientes = Paciente::count();
-        $totalTerapiasMes = Terapia::whereBetween('fecha_hora', [$startOfMonth, $endOfMonth])->count();
-        $citasPendientes = Cita::where('programada_para', '>=', $now)->count();
-        $medicosActivos = User::where('esta_activo', true)->where('rol_id', 2)->count();
+        if ($usuario->tienePermiso('pacientes.ver')) {
+            $bloques['pacientes'] = [
+                'registrados' => Paciente::count(),
+                'nuevos_mes' => Paciente::where('created_at', '>=', $ahora->copy()->startOfMonth())->count(),
+            ];
+        }
 
-        // 2. Terapias por Especialidad (Gráfico de torta)
-        $terapiasPorEspecialidad = Terapia::with('especialidad')
-            ->selectRaw('especialidad_id, count(*) as total')
-            ->groupBy('especialidad_id')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'especialidad' => $item->especialidad->nombre ?? 'Desconocida',
-                    'total' => $item->total
-                ];
-            });
+        if ($usuario->tienePermiso('agenda.ver')) {
+            $bloques['agenda'] = [
+                'citas_hoy' => Cita::whereBetween('programada_para', [$ahora->copy()->startOfDay(), $ahora->copy()->endOfDay()])->count(),
+                'citas_proximos_7_dias' => Cita::whereBetween('programada_para', [$ahora, $ahora->copy()->addDays(7)])->count(),
+            ];
+        }
 
-        // 3. Actividad de Profesionales (Ranking)
-        $topProfesionales = Terapia::with('profesional')
-            ->whereBetween('fecha_hora', [$startOfMonth, $endOfMonth])
-            ->selectRaw('profesional_id, count(*) as total')
-            ->groupBy('profesional_id')
-            ->orderByDesc('total')
-            ->take(5)
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'nombre' => $item->profesional->nombre ?? 'Desconocido',
-                    'terapias_realizadas' => $item->total
-                ];
-            });
+        if ($usuario->tienePermiso('terapias.ver')) {
+            $bloques['terapias'] = [
+                'registradas_mes' => Terapia::where('fecha_hora', '>=', $ahora->copy()->startOfMonth())->count(),
+            ];
+        }
+
+        if ($usuario->tienePermiso('auditoria.ver')) {
+            $desde = $ahora->copy()->subDay();
+            $bloques['seguridad'] = [
+                'ingresos_fallidos_24h' => AuditoriaCambio::where('accion', 'INICIO_SESION_FALLIDO')->where('created_at', '>=', $desde)->count(),
+                'bloqueos_24h' => AuditoriaCambio::where('accion', 'BLOQUEO_CUENTA')->where('created_at', '>=', $desde)->count(),
+            ];
+        }
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'kpis' => [
-                    'total_pacientes' => $totalPacientes,
-                    'terapias_mes_actual' => $totalTerapiasMes,
-                    'citas_pendientes' => $citasPendientes,
-                    'medicos_activos' => $medicosActivos
-                ],
-                'graficos' => [
-                    'terapias_por_especialidad' => $terapiasPorEspecialidad,
-                    'top_profesionales_mes' => $topProfesionales
-                ]
-            ]
+                'generado_at' => $ahora->toIso8601String(),
+                'bloques' => (object) $bloques,
+            ],
         ]);
     }
 }

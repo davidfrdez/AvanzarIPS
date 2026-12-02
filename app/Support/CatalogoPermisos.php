@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+/**
+ * Fuente unica de permisos y de la asignacion base por rol (ver documentation/07-roles-permisos.md).
+ * La columna `permisos.vista` guarda la clave del permiso. Los seeders leen este catalogo;
+ * despues la asignacion se puede ajustar desde la API/UI de roles.
+ *
+ * NOTA (etapa 3): el alcance por registro (paciente asignado, sede) se agrega en la etapa 4
+ * junto con el modelo clinico nuevo; aqui se controla el acceso por permiso.
+ */
+final class CatalogoPermisos
+{
+    /** @var array<string, array{0: string, 1: string}> clave => [nombre, descripcion] */
+    public const PERMISOS = [
+        // Administracion
+        'usuarios.ver' => ['Ver usuarios', 'Ver la lista de usuarios'],
+        'usuarios.crear' => ['Crear usuarios', 'Crear nuevos usuarios'],
+        'usuarios.editar' => ['Editar usuarios', 'Editar, activar y desactivar usuarios'],
+        'usuarios.reset_password' => ['Reset de contraseña', 'Forzar el reseteo de contraseñas de otros usuarios'],
+        'roles.ver' => ['Ver roles', 'Ver roles y su matriz de permisos'],
+        'roles.gestionar' => ['Gestionar roles', 'Crear roles y cambiar sus permisos'],
+        'objetivos.ver' => ['Ver objetivos', 'Consultar el catalogo de objetivos'],
+        'objetivos.gestionar' => ['Gestionar objetivos', 'Crear y editar objetivos, actividades y respuestas'],
+        'especialidades.gestionar' => ['Gestionar especialidades', 'Crear, editar y eliminar especialidades'],
+        'auditoria.ver' => ['Ver auditoria', 'Consultar el registro de auditoria'],
+        'pacientes.carga_masiva' => ['Carga masiva', 'Importar pacientes y descargar plantillas'],
+        'catalogos.gestionar' => ['Gestionar catalogos', 'Crear, editar y desactivar sedes y EPS'],
+        'parametros.ver' => ['Ver parametros', 'Consultar los parametros del sistema'],
+        'parametros.gestionar' => ['Gestionar parametros', 'Cambiar parametros del sistema (queda en historial)'],
+        // Pacientes y agenda
+        'pacientes.ver' => ['Ver pacientes', 'Consultar datos de pacientes'],
+        'pacientes.buscar' => ['Buscar pacientes', 'Buscar pacientes'],
+        'pacientes.crear' => ['Crear pacientes', 'Registrar pacientes'],
+        'pacientes.eliminar' => ['Eliminar pacientes', 'Borrado logico de pacientes (no asignado por defecto)'],
+        'agenda.ver' => ['Ver agenda', 'Ver la agenda de citas'],
+        'citas.crear' => ['Crear citas', 'Programar citas'],
+        // Clinico
+        'terapias.ver' => ['Ver terapias', 'Consultar evoluciones/terapias'],
+        'terapias.registrar' => ['Registrar terapia', 'Registrar objetivos, actividades y resultados'],
+        'terapias.firmar' => ['Firmar terapia', 'Aplicar firma electronica al registro'],
+        'terapias.notas_libres' => ['Notas libres', 'Agregar texto libre en la evolucion'],
+        'clinica.ver' => ['Ver formularios clinicos', 'Ver historia de ingreso, consentimientos, ordenes, consultas y escalas'],
+        'clinica.registrar' => ['Registrar formularios clinicos', 'Crear formularios clinicos'],
+        // Reportes
+        'dashboards.ver' => ['Ver dashboards', 'Ver indicadores'],
+        'historial.ver' => ['Ver historial consolidado', 'Ver y exportar el historial por paciente'],
+        'pdf.aprobar' => ['Aprobar excepciones PDF', 'Aprobar PDF sin horas completas'],
+        'pdf.masivo' => ['PDF masivo', 'Descargar lotes de historias'],
+        'datos.exportar' => ['Exportar datos', 'Exportar a Excel/CSV'],
+    ];
+
+    /** Roles de sistema: no se eliminan ni se renombran. */
+    public const ROLES_SISTEMA = [
+        'Administrador', 'Medico', 'Coordinador', 'Superadmin',
+        'Admision', 'Facturacion', 'Auditor', 'Especialista', 'SuperadminTemporal',
+    ];
+
+    /** Rol con TODOS los permisos del catalogo (el seeder los sincroniza en cada ejecucion). */
+    public const ROL_ACCESO_TOTAL = 'SuperadminTemporal';
+
+    /** @var array<string, list<string>> */
+    public const ROLES = [
+        // Seguridad y configuracion; sin acceso clinico (separacion de funciones, a validar).
+        'Superadmin' => [
+            'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.reset_password',
+            'roles.ver', 'roles.gestionar', 'especialidades.gestionar',
+            'catalogos.gestionar', 'parametros.ver', 'parametros.gestionar',
+            'auditoria.ver', 'dashboards.ver',
+        ],
+        // Operacion administrativa; sin contenido clinico.
+        'Administrador' => [
+            'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.reset_password',
+            'roles.ver', 'objetivos.ver', 'objetivos.gestionar', 'especialidades.gestionar',
+            'pacientes.ver', 'pacientes.carga_masiva', 'dashboards.ver', 'datos.exportar',
+            'catalogos.gestionar', 'parametros.ver',
+        ],
+        'Admision' => [
+            'pacientes.ver', 'pacientes.buscar', 'pacientes.crear', 'agenda.ver', 'citas.crear',
+        ],
+        'Coordinador' => [
+            'dashboards.ver', 'historial.ver', 'pdf.aprobar', 'pdf.masivo', 'datos.exportar',
+            'pacientes.ver', 'agenda.ver', 'citas.crear', 'objetivos.ver', 'terapias.ver',
+        ],
+        // "Medico" = profesional de rehabilitacion (nombre conservado por compatibilidad).
+        'Medico' => [
+            'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'pacientes.crear',
+            'objetivos.ver', 'terapias.ver', 'terapias.registrar', 'terapias.firmar', 'terapias.notas_libres',
+            'clinica.ver', 'clinica.registrar',
+        ],
+        'Especialista' => [
+            'agenda.ver', 'pacientes.ver', 'pacientes.buscar', 'clinica.ver', 'clinica.registrar',
+        ],
+        'Facturacion' => [
+            'pacientes.ver', 'dashboards.ver', 'historial.ver', 'datos.exportar',
+        ],
+        'Auditor' => [
+            'auditoria.ver', 'dashboards.ver',
+        ],
+    ];
+}

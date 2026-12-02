@@ -1,203 +1,380 @@
-# Modelo Relacional y Base de Datos AvanzarIPS
+# Esquema de base de datos — AvanzarIPS
 
-Este documento describe la estructura completa de la base de datos de AvanzarIPS, incluyendo todas las tablas, columnas, tipos de datos y relaciones entre ellas.
+> Generado automáticamente desde las migraciones (`database/migrations`) el 2026-12-02, ejecutadas sobre SQLite.
+> Los tipos son los de SQLite; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
+> No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 
-## Módulo 1: Administración, Seguridad y RBAC
+Tablas: 27
 
-### Tabla `roles`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `nombre` | varchar | Ej: Administrador, Médico, Coordinador |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+## `actividades`
 
-### Tabla `especialidades`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `nombre` | varchar | Ej: Fisioterapia, Fonoaudiología, Terapia Ocupacional |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `objetivo_id` | integer | no |  | FK → `objetivos.id` (on delete cascade) |
+| `nombre` | varchar | no |  |  |
 
-### Tabla `usuarios`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `rol_id` | integer | FK -> `roles.id` |
-| `especialidad_id` | integer | FK -> `especialidades.id` (null) Solo para médicos/terapeutas |
-| `nombre` | varchar | |
-| `correo` | varchar | Unique |
-| `email_verified_at` | timestamp | null |
-| `password` | varchar | Encriptación obligatoria |
-| `esta_activo` | boolean | default: true |
-| `remember_token` | varchar | null |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+## `activity_log`
 
-### Tabla `permisos`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `nombre` | varchar | |
-| `vista` | varchar | Unique, Ej: usuarios.ver |
-| `descripcion` | varchar | null |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `log_name` | varchar | sí |  |  |
+| `description` | text | no |  |  |
+| `subject_type` | varchar | sí |  |  |
+| `subject_id` | integer | sí |  |  |
+| `causer_type` | varchar | sí |  |  |
+| `causer_id` | integer | sí |  |  |
+| `properties` | text | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `event` | varchar | sí |  |  |
+| `batch_uuid` | varchar | sí |  |  |
 
-### Tabla `permiso_rol`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `rol_id` | integer | FK -> `roles.id` |
-| `permiso_id` | integer | FK -> `permisos.id` |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+Índices: `(log_name)`, `(causer_type, causer_id)`, `(subject_type, subject_id)`
 
-### Tabla `auditoria_cambios`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `usuario_id` | integer | FK -> `usuarios.id` |
-| `accion` | varchar | Ej: CREAR, EDITAR, DESACTIVAR |
-| `nombre_tabla` | varchar | |
-| `registro_id` | integer | |
-| `detalles` | text | |
-| `created_at` | timestamp | |
+## `asignaciones_objetivos`
 
----
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `objetivo_id` | integer | no |  | FK → `objetivos.id` (on delete cascade) |
+| `rol_id` | integer | sí |  | FK → `roles.id` (on delete cascade) |
+| `usuario_id` | integer | sí |  | FK → `usuarios.id` (on delete cascade) |
 
-## Árbol de Gestión (Objetivos > Actividades > Respuestas)
+## `auditoria_cambios`
 
-### Tabla `objetivos`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `nombre` | varchar | |
-| `descripcion` | text | |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `usuario_id` | integer | sí |  | FK → `usuarios.id` (on delete restrict) |
+| `accion` | varchar | no |  |  |
+| `nombre_tabla` | varchar | no |  |  |
+| `registro_id` | integer | no |  |  |
+| `detalles` | text | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `ip` | varchar | sí |  |  |
+| `user_agent` | varchar | sí |  |  |
+| `paciente_id` | integer | sí |  |  |
 
-### Tabla `asignaciones_objetivos`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `objetivo_id` | integer | FK -> `objetivos.id` |
-| `rol_id` | integer | FK -> `roles.id` (null) |
-| `usuario_id` | integer | FK -> `usuarios.id` (null) |
+Índices: `(paciente_id)`, `(created_at)`, `(created_at)`, `(nombre_tabla, registro_id)`, `(nombre_tabla, registro_id)`, `(usuario_id)`
 
-### Tabla `actividades`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `objetivo_id` | integer | FK -> `objetivos.id` |
-| `nombre` | varchar | |
+## `citas`
 
-### Tabla `respuestas`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `actividad_id` | integer | FK -> `actividades.id` |
-| `texto_predeterminado` | text | Texto para autocompletar terapias |
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `medico_id` | integer | no |  | FK → `usuarios.id` (on delete cascade) |
+| `especialidad_id` | integer | no |  | FK → `especialidades.id` |
+| `programada_para` | datetime | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
----
+Índices: `(programada_para)`
 
-## Módulos 2 y 3: Pacientes, Citas y Terapias
+## `consentimientos_legales`
 
-### Tabla `pacientes`
-| Columna | Tipo | Detalles |
-| :--- | :--- | :--- |
-| `id` | integer | Primary Key, Auto Increment |
-| `tipo_documento` | varchar | Ej: CC, TI, RC, OTRO |
-| `cedula` | varchar | Unique |
-| `nombres` | varchar | |
-| `apellidos` | varchar | |
-| `fecha_nacimiento` | date | |
-| `sexo` | varchar | M o F |
-| `direccion` | varchar | |
-| `barrio` | varchar | |
-| `telefono` | varchar | |
-| `correo` | varchar | null |
-| `ocupacion` | varchar | null |
-| `eps` | varchar | |
-| `regimen_salud` | varchar | null |
-| `categoria_eps` | varchar | null |
-| `nombre_responsable` | varchar | null |
-| `telefono_responsable` | varchar | null |
-| `parentesco_responsable` | varchar | null |
-| `created_at` | timestamp | |
-| `updated_at` | timestamp | |
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `tipo_consentimiento` | varchar | no |  |  |
+| `estado` | varchar | no |  |  |
+| `firmado_por_representante` | tinyint | no | `0` |  |
+| `nombre_firmante` | varchar | sí |  |  |
+| `documento_firmante` | varchar | sí |  |  |
+| `fecha_firma` | date | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
-### Documentos Clínicos Adicionales
+## `consultas_especialistas`
 
-#### `historias_clinicas_ingreso`
-Contiene la historia clínica de entrada realizada por un médico. Incluye motivos de consulta, enfermedad actual, antecedentes (personales, familiares, etc.), diagnóstico y plan de tratamiento.
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `medico_id` -> `usuarios.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `medico_id` | integer | no |  | FK → `usuarios.id` |
+| `especialidad_id` | integer | no |  | FK → `especialidades.id` |
+| `motivo_consulta` | text | no |  |  |
+| `examen_mental` | text | sí |  |  |
+| `diagnostico` | text | no |  |  |
+| `concepto` | text | no |  |  |
+| `escala_eeag` | varchar | sí |  |  |
+| `firma_electronica` | text | no |  |  |
+| `fecha_hora` | datetime | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
-#### `consentimientos_legales`
-Documentación explícita sobre consentimientos otorgados (Tratamiento de datos, Fotografías, etc.).
-- FK: `paciente_id` -> `pacientes.id`
+## `eps`
 
-#### `ordenes_medicas`
-Detalle de las órdenes de tratamiento y medicamentos emitidas por especialistas.
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `medico_id` -> `usuarios.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  | único |
+| `codigo` | varchar | sí |  | único |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
 
-#### `consultas_especialistas`
-Visita con especialista (Psiquiatría/otros), incluye examen mental y firma electrónica.
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `medico_id` -> `usuarios.id`
-- FK: `especialidad_id` -> `especialidades.id`
+## `escalas_weefim`
 
-#### `escalas_weefim`
-Evaluación de funcionalidad pediátrica a través de las diferentes subtotales (autocuidado, movilidad, cognición) y su cálculo porcentual.
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `profesional_id` -> `usuarios.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `profesional_id` | integer | no |  | FK → `usuarios.id` |
+| `fecha_evaluacion` | date | no |  |  |
+| `subtotal_autocuidado` | integer | no |  |  |
+| `subtotal_movilidad` | integer | no |  |  |
+| `subtotal_cognicion` | integer | no |  |  |
+| `puntaje_total` | integer | no |  |  |
+| `porcentaje_funcionalidad` | numeric | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
-### Citas y Terapias
+## `especialidades`
 
-#### `citas`
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `medico_id` -> `usuarios.id`
-- FK: `especialidad_id` -> `especialidades.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  | único |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
 
-#### `terapias`
-Sesiones tomadas, vinculadas a un objetivo y actividad, firmada electrónicamente.
-- FK: `paciente_id` -> `pacientes.id`
-- FK: `profesional_id` -> `usuarios.id`
-- FK: `objetivo_id` -> `objetivos.id`
-- FK: `actividad_id` -> `actividades.id`
-- FK: `especialidad_id` -> `especialidades.id`
+## `historias_clinicas_ingreso`
 
-#### `resultados_terapias`
-- FK: `terapia_id` -> `terapias.id`
-- FK: `respuesta_id` -> `respuestas.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `medico_id` | integer | no |  | FK → `usuarios.id` |
+| `motivo_consulta` | text | no |  |  |
+| `enfermedad_actual` | text | no |  |  |
+| `anamnesis` | text | no |  |  |
+| `ant_personales` | text | sí |  |  |
+| `ant_familiares` | text | sí |  |  |
+| `ant_quirurgicos` | text | sí |  |  |
+| `ant_patologicos` | text | sí |  |  |
+| `ant_farmacologicos` | text | sí |  |  |
+| `ant_ginecolologicos` | text | sí |  |  |
+| `impresion_diagnostica` | text | no |  |  |
+| `origen_enfermedad` | varchar | no |  |  |
+| `plan_tratamiento` | text | no |  |  |
+| `pronostico` | text | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
----
+## `objetivos`
 
-## Resumen de Relaciones (Foreing Keys)
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  |  |
+| `descripcion` | text | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
 
-**Sistema y Usuarios**
-* `usuarios.rol_id` ➔ `roles.id`
-* `usuarios.especialidad_id` ➔ `especialidades.id`
-* `permiso_rol.rol_id` ➔ `roles.id` (Cascade)
-* `permiso_rol.permiso_id` ➔ `permisos.id` (Cascade)
-* `auditoria_cambios.usuario_id` ➔ `usuarios.id`
+## `ordenes_medicas`
 
-**Gestión y Configuraciones**
-* `asignaciones_objetivos.objetivo_id` ➔ `objetivos.id`
-* `asignaciones_objetivos.rol_id` ➔ `roles.id`
-* `asignaciones_objetivos.usuario_id` ➔ `usuarios.id`
-* `actividades.objetivo_id` ➔ `objetivos.id`
-* `respuestas.actividad_id` ➔ `actividades.id`
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `medico_id` | integer | no |  | FK → `usuarios.id` |
+| `descripcion` | text | no |  |  |
+| `fecha_orden` | date | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
 
-**Flujo Operativo (Atención a pacientes)**
-* Modelos que referencian a `pacientes.id`: *Citas, Terapias, Historias Clínicas, Consentimientos, Órdenes, Consultas y Escalas WeeFIM*.
-* Modelos que referencian a `usuarios.id` (como profesional): *Citas (medico_id), Terapias (profesional_id), Historias Clínicas (medico_id), Órdenes, Consultas, Escalas WeeFIM*.
-* Modelos que referencian a `especialidades.id`: *Citas, Terapias, Consultas Especialistas*.
-* Relaciones anidadas de Terapias:
-  * `terapias.objetivo_id` ➔ `objetivos.id`
-  * `terapias.actividad_id` ➔ `actividades.id`
-  * `resultados_terapias.terapia_id` ➔ `terapias.id`
-  * `resultados_terapias.respuesta_id` ➔ `respuestas.id`
+## `pacientes`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `tipo_documento` | varchar | no |  |  |
+| `cedula` | varchar | no |  | único |
+| `nombres` | varchar | no |  |  |
+| `apellidos` | varchar | no |  |  |
+| `fecha_nacimiento` | date | no |  |  |
+| `sexo` | varchar | no |  |  |
+| `direccion` | varchar | no |  |  |
+| `barrio` | varchar | no |  |  |
+| `telefono` | varchar | no |  |  |
+| `correo` | varchar | sí |  |  |
+| `ocupacion` | varchar | sí |  |  |
+| `eps` | varchar | no |  |  |
+| `regimen_salud` | varchar | sí |  |  |
+| `categoria_eps` | varchar | sí |  |  |
+| `nombre_responsable` | varchar | sí |  |  |
+| `telefono_responsable` | varchar | sí |  |  |
+| `parentesco_responsable` | varchar | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
+
+Índices: `(tipo_documento, cedula)`
+
+## `parametros`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `clave` | varchar | no |  | único |
+| `valor` | text | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `parametros_historial`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `clave` | varchar | no |  |  |
+| `valor_anterior` | text | sí |  |  |
+| `valor_nuevo` | text | no |  |  |
+| `usuario_id` | integer | sí |  | FK → `usuarios.id` (on delete set null) |
+| `created_at` | datetime | sí |  |  |
+
+Índices: `(clave)`
+
+## `password_reset_codes`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `correo` | varchar | no |  |  |
+| `code` | varchar | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `intentos` | integer | no | `0` |  |
+
+Índices: `(correo)`
+
+## `permiso_rol`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `rol_id` | integer | no |  | FK → `roles.id` (on delete cascade) |
+| `permiso_id` | integer | no |  | FK → `permisos.id` (on delete cascade) |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Únicos compuestos: `(rol_id, permiso_id)`
+
+## `permisos`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  |  |
+| `vista` | varchar | no |  | único |
+| `descripcion` | varchar | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `personal_access_tokens`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `tokenable_type` | varchar | no |  |  |
+| `tokenable_id` | integer | no |  |  |
+| `name` | text | no |  |  |
+| `token` | varchar | no |  | único |
+| `abilities` | text | sí |  |  |
+| `last_used_at` | datetime | sí |  |  |
+| `expires_at` | datetime | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+Índices: `(expires_at)`, `(tokenable_type, tokenable_id)`
+
+## `respuestas`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `actividad_id` | integer | no |  | FK → `actividades.id` (on delete cascade) |
+| `texto_predeterminado` | text | sí |  |  |
+
+## `resultados_terapias`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `terapia_id` | integer | no |  | FK → `terapias.id` (on delete cascade) |
+| `respuesta_id` | integer | no |  | FK → `respuestas.id` |
+| `marcado` | tinyint | no | `0` |  |
+| `notas_libres` | text | sí |  |  |
+
+## `roles`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `es_sistema` | tinyint | no | `0` |  |
+
+## `sedes`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  | único |
+| `codigo` | varchar | sí |  | único |
+| `activo` | tinyint | no | `1` |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+
+## `terapias`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `paciente_id` | integer | no |  | FK → `pacientes.id` (on delete cascade) |
+| `profesional_id` | integer | no |  | FK → `usuarios.id` |
+| `objetivo_id` | integer | no |  | FK → `objetivos.id` |
+| `actividad_id` | integer | no |  | FK → `actividades.id` |
+| `especialidad_id` | integer | no |  | FK → `especialidades.id` |
+| `firma_electronica` | text | no |  |  |
+| `fecha_hora` | datetime | no |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
+
+## `usuario_sedes`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `usuario_id` | integer | no |  | FK → `usuarios.id` (on delete restrict) |
+| `sede_id` | integer | no |  | FK → `sedes.id` (on delete restrict) |
+
+## `usuarios`
+
+| Columna | Tipo | Nulo | Default | Detalles |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | integer | no |  | PK, autoincremental |
+| `nombre` | varchar | no |  |  |
+| `rol_id` | integer | no |  | FK → `roles.id` |
+| `especialidad_id` | integer | sí |  | FK → `especialidades.id` |
+| `correo` | varchar | no |  | único |
+| `email_verified_at` | datetime | sí |  |  |
+| `password` | varchar | no |  |  |
+| `esta_activo` | tinyint | no | `1` |  |
+| `remember_token` | varchar | sí |  |  |
+| `created_at` | datetime | sí |  |  |
+| `updated_at` | datetime | sí |  |  |
+| `deleted_at` | datetime | sí |  |  |
+| `debe_cambiar_clave` | tinyint | no | `0` |  |
+| `intentos_fallidos` | integer | no | `0` |  |
+| `bloqueado_hasta` | datetime | sí |  |  |
+| `ultimo_acceso_at` | datetime | sí |  |  |
+| `acceso_expira_at` | datetime | sí |  |  |
+

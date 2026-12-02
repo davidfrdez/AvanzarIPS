@@ -87,16 +87,12 @@ class PacienteImportController extends Controller
             'registro_id' => 0, // 0 = batch (no aplica a un solo registro)
             'detalles' => json_encode([
                 'tipo_carga' => 'pacientes',
-                'archivo' => $archivo->getClientOriginalName(),
                 'tamano_bytes' => $archivo->getSize(),
                 'total_filas_procesadas' => $import->totalFilas,
                 'total_insertadas' => count($import->insertadas),
                 'total_errores' => count($import->errores),
                 'excedio_limite' => $excedioLimite,
-                'cedulas_insertadas' => array_map(
-                    static fn (array $row): ?string => $row['cedula'] ?? null,
-                    $import->insertadas,
-                ),
+                // Sin documentos de pacientes: la auditoria no guarda datos personales.
             ], JSON_UNESCAPED_UNICODE),
             'ip' => $request->ip(),
             'user_agent' => $request->userAgent(),

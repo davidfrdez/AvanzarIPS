@@ -22,9 +22,11 @@ return [
 
     'info' => [
         'version' => env('API_VERSION', '1.0.0'),
-        'description' => "API REST de Avanzar IPS — Sistema de Historia Clínica Electrónica para Colombia.\n\n"
-            . "**Cumplimiento:** Ley 2015 (HCE inmodificable y trazable) y Ley 1581 (Protección de Datos).\n\n"
-            . "**Autenticación:** Sanctum Bearer Token. Hacer login en `POST /api/auth/login` y enviar `Authorization: Bearer <token>` en endpoints protegidos.\n\n"
+        'description' => "API REST de Avanzar IPS (backoffice de historia clínica). En desarrollo: no validada ni certificada frente a la normativa colombiana.\n\n"
+            . "**Autenticación (navegador):** `POST /api/auth/login` deja el token en la cookie HttpOnly `avanzar_token`; "
+            . "las peticiones deben ir con credenciales y `X-Requested-With: XMLHttpRequest` (obligatorio en métodos que modifican datos). "
+            . "**Otros clientes:** con `AUTH_TOKEN_EN_RESPUESTA=true` el login devuelve `data.token` para usarlo como `Authorization: Bearer <token>`.\n\n"
+            . "**Autorización:** cada ruta exige un permiso (`403` si falta). Si el usuario debe cambiar su clave, el resto de la API responde `403` hasta que lo haga.\n\n"
             . "**UIs disponibles:**\n"
             . "- `/docs` — Scalar (UI moderna, recomendada)\n"
             . "- `/docs/api` — Stoplight Elements (UI por defecto de Scramble)\n"
