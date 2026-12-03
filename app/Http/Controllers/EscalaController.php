@@ -127,7 +127,7 @@ class EscalaController extends Controller
             'puntajes' => $e->puntajes,
             'observaciones' => $e->observaciones,
             'sello' => $e->sello,
-            'integridad_valida' => hash_equals((string) $e->firma_hash, $e->calcularHash()),
+            'integridad_valida' => $e->integridadValida(),
         ] : $base;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\ReglaNegocioException;
+use App\Support\HashFirma;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,18 +90,23 @@ class Evolucion extends Model
 
     public function calcularHash(): string
     {
-        $objetivos = $this->objetivos()->get()->map(fn (EvolucionObjetivo $o) => [
-            $o->programa_objetivo_id, $o->objetivo_id, $o->codigo, $o->descripcion, $o->apoyo, $o->actividad, $o->logro, $o->orden,
-        ])->all();
-
-        return hash('sha256', json_encode([
-            $this->id, $this->sesion_id, $this->paciente_id, $this->episodio_id, $this->area_id, $this->programa_id,
-            $this->numero_sesion, $this->tipo, $this->sin_novedad, $this->observaciones, $objetivos, $this->sello,
-        ], JSON_UNESCAPED_UNICODE));
+        return HashFirma::de($this->partesFirmadas());
     }
 
     public function integridadValida(): bool
     {
-        return $this->firma_hash !== null && hash_equals($this->firma_hash, $this->calcularHash());
+        return HashFirma::coincide($this->firma_hash, $this->partesFirmadas());
+    }
+
+    private function partesFirmadas(): array
+    {
+        $objetivos = $this->objetivos()->get()->map(fn (EvolucionObjetivo $o) => [
+            $o->programa_objetivo_id, $o->objetivo_id, $o->codigo, $o->descripcion, $o->apoyo, $o->actividad, $o->logro, $o->orden,
+        ])->all();
+
+        return [
+            $this->id, $this->sesion_id, $this->paciente_id, $this->episodio_id, $this->area_id, $this->programa_id,
+            $this->numero_sesion, $this->tipo, $this->sin_novedad, $this->observaciones, $objetivos, $this->sello,
+        ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\ReglaNegocioException;
+use App\Support\HashFirma;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -103,19 +104,24 @@ class Programa extends Model
     /** Hash de lo firmado: datos del programa, copia de catalogos, objetivos y sello. */
     public function calcularHash(): string
     {
-        $objetivos = $this->objetivos()->get()
-            ->map(fn (ProgramaObjetivo $o) => [$o->area_id, $o->objetivo_id, $o->codigo, $o->descripcion, $o->orden])->all();
-
-        return hash('sha256', json_encode([
-            $this->id, $this->paciente_id, $this->episodio_id, $this->version, $this->modalidad_id, $this->canal_id,
-            $this->nivel_funcionalidad_id, $this->observaciones, $this->resumen,
-            optional($this->vigente_desde)->toDateString(), optional($this->revisar_en)->toDateString(),
-            $objetivos, $this->sello,
-        ], JSON_UNESCAPED_UNICODE));
+        return HashFirma::de($this->partesFirmadas());
     }
 
     public function integridadValida(): bool
     {
-        return $this->estaFirmado() && hash_equals((string) $this->firma_hash, $this->calcularHash());
+        return $this->estaFirmado() && HashFirma::coincide($this->firma_hash, $this->partesFirmadas());
+    }
+
+    private function partesFirmadas(): array
+    {
+        $objetivos = $this->objetivos()->get()
+            ->map(fn (ProgramaObjetivo $o) => [$o->area_id, $o->objetivo_id, $o->codigo, $o->descripcion, $o->orden])->all();
+
+        return [
+            $this->id, $this->paciente_id, $this->episodio_id, $this->version, $this->modalidad_id, $this->canal_id,
+            $this->nivel_funcionalidad_id, $this->observaciones, $this->resumen,
+            optional($this->vigente_desde)->toDateString(), optional($this->revisar_en)->toDateString(),
+            $objetivos, $this->sello,
+        ];
     }
 }

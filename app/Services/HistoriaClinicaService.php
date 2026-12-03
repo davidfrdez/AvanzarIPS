@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\Auditoria;
 use App\Support\EsquemaFormato;
 use App\Support\FirmaClinica;
+use App\Support\HashFirma;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -148,7 +149,7 @@ final class HistoriaClinicaService
                 'texto' => $texto,
                 'firmado_at' => $sello['fecha_hora'],
                 'sello' => $sello,
-                'firma_hash' => hash('sha256', json_encode([$documento->id, $documento->firma_hash, $texto, $sello], JSON_UNESCAPED_UNICODE)),
+                'firma_hash' => HashFirma::de([$documento->id, $documento->firma_hash, $texto, $sello]),
             ]);
             Auditoria::registrar(AccionAuditoria::FIRMAR, 'hc_notas_aclaracion', $nota->id, ['hc_documento_id' => $documento->id], $documento->paciente_id);
 
@@ -160,10 +161,15 @@ final class HistoriaClinicaService
     public static function integridadValida(HcDocumento $documento): bool
     {
         return $documento->estaFirmado()
-            && hash_equals((string) $documento->firma_hash, self::hashDocumento($documento, $documento->sello ?? []));
+            && HashFirma::coincide($documento->firma_hash, self::partesDocumento($documento, $documento->sello ?? []));
     }
 
     private static function hashDocumento(HcDocumento $documento, array $sello): string
+    {
+        return HashFirma::de(self::partesDocumento($documento, $sello));
+    }
+
+    private static function partesDocumento(HcDocumento $documento, array $sello): array
     {
         $partes = [
             $documento->id, $documento->paciente_id, $documento->formato_version_id, $documento->tipo,
@@ -174,7 +180,7 @@ final class HistoriaClinicaService
             $partes[] = ['area_id' => (int) $documento->area_id];
         }
 
-        return hash('sha256', json_encode($partes, JSON_UNESCAPED_UNICODE));
+        return $partes;
     }
 
     private function exigirAutorDeBorrador(HcDocumento $documento, User $autor): void

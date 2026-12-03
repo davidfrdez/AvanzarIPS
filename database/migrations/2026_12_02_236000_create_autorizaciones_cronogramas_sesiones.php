@@ -32,7 +32,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['episodio_id', 'numero']);
-            $table->index(['episodio_id', 'estado', 'vigencia_desde', 'vigencia_hasta']);
+            // Nombre explicito: el generado (69 caracteres) supera el limite de 64 de MySQL (Etapa 6, D16).
+            $table->index(['episodio_id', 'estado', 'vigencia_desde', 'vigencia_hasta'], 'autorizaciones_episodio_estado_vigencia_index');
         });
 
         // Un cronograma por episodio y mes; los dias cambian cada mes (AGE-01).

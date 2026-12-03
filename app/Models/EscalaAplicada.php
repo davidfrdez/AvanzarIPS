@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\ReglaNegocioException;
+use App\Support\HashFirma;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,9 +46,19 @@ class EscalaAplicada extends Model
     /** Hash de los datos firmados (recalculable para verificar integridad). */
     public function calcularHash(): string
     {
-        return hash('sha256', json_encode([
+        return HashFirma::de($this->partesFirmadas());
+    }
+
+    public function integridadValida(): bool
+    {
+        return HashFirma::coincide($this->firma_hash, $this->partesFirmadas());
+    }
+
+    private function partesFirmadas(): array
+    {
+        return [
             $this->paciente_id, $this->tipo, optional($this->fecha_aplicacion)->toDateString(),
             $this->puntajes, $this->resultado, $this->observaciones, $this->sello,
-        ], JSON_UNESCAPED_UNICODE));
+        ];
     }
 }
