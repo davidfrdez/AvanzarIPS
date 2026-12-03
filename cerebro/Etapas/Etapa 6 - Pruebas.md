@@ -62,5 +62,6 @@ Plan: `documentation/16-plan-etapa6.md`. Autorizada por el usuario ("inicia la e
 
   Hay 36 pruebas del frontend. Hallazgo A42: el backend responde la validación en inglés, porque no tiene `lang/es`.
 - 2026-12-03: **validación en español** (decisión 86, backend `a824ad0`, rama `validacion-es`). Se agregó `lang/es` con nombres legibles de los campos y se activa con `APP_LOCALE=es`. Hay 204 pruebas del backend. El usuario pidió subir las ramas `validacion-es` y `ui-mui`, pero falló por falta de credenciales de GitHub en la sesión; queda pendiente que lo haga el usuario.
+- 2026-12-03: a pedido del usuario, el **cerebro se versiona en el backend** (`cerebro/`, sincronizado con robocopy antes de cada commit). Hay una guía `GUIA-LOCAL.md` en los dos repositorios para que un colega levante el proyecto en local. El script `scripts/datos-locales.php` crea una sede, una EPS y usuarios ficticios por rol con claves aleatorias que solo se muestran en consola, y solo corre en local. Commits: backend `f303969`, frontend `3553ef5`.
 
 Anterior: [[Etapa 5 - Portal externo]]

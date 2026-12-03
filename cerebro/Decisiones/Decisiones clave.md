@@ -28,6 +28,7 @@ El registro completo está en `documentation/09-decisions-log.md`.
 | 81 | Carga indicativa: medir, no optimizar (C1–C4) | [[Etapa 6 - Pruebas]] |
 | 82 | Etapa 6 aprobada; A35 corregido; etapa siguiente no autorizada | [[Etapa 6 - Pruebas]] |
 | 83 | Revisión en celular y tablet con ajustes de diseño; sin avanzar de etapa | [[Etapa 6 - Pruebas]] |
+| 87 | Cerebro versionado en el backend y `GUIA-LOCAL.md` para colegas, con datos ficticios por script | [[Etapa 6 - Pruebas]] |
 | 86 | Validación del backend en español (`lang/es`); se activa con `APP_LOCALE=es` | [[Etapa 6 - Pruebas]] |
 | 85 | Selects, tablas, listas, diálogos y validaciones por campo en MUI; login solo con el logo; A42 (validación del backend en inglés) | [[Etapa 6 - Pruebas]] |
 | 84 | Rediseño con MUI y la marca: radio de 4 px, loaders con icono, menú del usuario con Perfil, tooltips | [[Etapa 6 - Pruebas]], [[Arquitectura]] |

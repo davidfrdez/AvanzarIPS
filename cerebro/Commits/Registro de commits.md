@@ -4,7 +4,8 @@ Lo más reciente va arriba. Todos los commits son locales y sin push (D15). Se a
 
 | Hash | Repo | Rama | Fecha | Resumen | Etapa |
 |---|---|---|---|---|---|
-| (este commit) | AvanzarIPS | validacion-es | 2026-12-03 | Cerebro en el repo (`cerebro/`) y guía `LOCAL.md` para colegas | [[Etapa 6 - Pruebas]] |
+| `3553ef5` | Avanzar | ui-mui | 2026-12-03 | `GUIA-LOCAL.md` (misma guía del backend) | [[Etapa 6 - Pruebas]] |
+| `f303969` | AvanzarIPS | validacion-es | 2026-12-03 | Cerebro en el repo (`cerebro/`), `GUIA-LOCAL.md`, `scripts/datos-locales.php`, `.env.example` con puerto 1000 | [[Etapa 6 - Pruebas]] |
 | `a824ad0` | AvanzarIPS | validacion-es | 2026-12-03 | Validación en español (`lang/es`), A42 (decisión 86) | [[Etapa 6 - Pruebas]] |
 | `0bfaae3` | Avanzar | ui-mui | 2026-12-03 | Selects, tablas, listas, diálogos y validaciones por campo en MUI (decisión 85) | [[Etapa 6 - Pruebas]] |
 | `fbfd211` | Avanzar | ui-mui | 2026-12-03 | Login con solo el logo (sin título ni subtítulo); encabezado del portal "Portal" (decisión 84) | [[Etapa 6 - Pruebas]] |
