@@ -1,6 +1,6 @@
 # Esquema de base de datos — AvanzarIPS
 
-> Generado automáticamente con `php artisan docs:esquema` el 2026-12-02, sobre sqlite, desde las migraciones (`database/migrations`).
+> Generado automáticamente con `php artisan docs:esquema` el 2026-12-03, sobre sqlite, desde las migraciones (`database/migrations`).
 > Los tipos son los del motor usado; en MySQL 8 pueden variar (p. ej. `varchar` → `varchar(255)`, `integer` → `bigint unsigned`).
 > No editar a mano: regenerar tras cada migración. Se omiten tablas internas de Laravel (migrations, cache, cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens).
 

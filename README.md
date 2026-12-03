@@ -1,7 +1,7 @@
 # API Avanzar IPS — Guía para el frontend
 
 **Stack:** Laravel 13 · PHP 8.3 · Sanctum · MySQL 8 (producción) / SQLite (desarrollo)
-**Estado:** en desarrollo (Etapas 3 y 4 cerradas; Etapa 5, portal externo, terminada y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
+**Estado:** en desarrollo (Etapas 3, 4 y 5 aprobadas; Etapa 6, pruebas y estabilización, terminada y pendiente de aprobación). No está validada ni certificada frente a la normativa colombiana. No usar con datos reales.
 
 - Especificación vigente (Etapa 5): [`docs/openapi-etapa5.json`](docs/openapi-etapa5.json) (OpenAPI 3.1). Las anteriores quedan como referencia histórica: [`docs/openapi-etapa3.json`](docs/openapi-etapa3.json), [`docs/openapi-etapa4a.json`](docs/openapi-etapa4a.json), [`docs/openapi-etapa4b.json`](docs/openapi-etapa4b.json) y [`docs/openapi-etapa4c.json`](docs/openapi-etapa4c.json).
 - Zona horaria: `APP_TIMEZONE` (por defecto `America/Bogota`). Las fechas "de hoy" de agenda, citas y reportes usan esa zona.
@@ -301,6 +301,13 @@ Detalle completo en `docs/openapi-etapa5.json`. Decisión 69: Admisión invita, 
 | `POST` | `/api/pqrs/{pqrs}/tramitar` (`{nota?}`), `/responder` (`{respuesta}`), `/cerrar` | `pqrs.gestionar` |
 
 PQRS: radicado `PQRS-AAAA-NNNNNN`, tipos petición/queja/reclamo/sugerencia/felicitación, flujo `recibida → en_tramite → respondida → cerrada`. Vence a los `pqrs.dias_habiles_respuesta` días hábiles (15, A VALIDAR jurídicamente; lunes a viernes, **sin descontar festivos**, A13). Lo radicado y la respuesta no se modifican; nada se borra. Cada lectura del portal queda auditada (`CONSULTAR`). El dashboard suma el bloque `pqrs` (abiertas y vencidas) para quien tiene `pqrs.gestionar`.
+
+## 🧪 Etapa 6: pruebas y estabilización
+
+- **Suite:** `php artisan test` (SQLite en memoria). La misma suite pasa en **MySQL 8.4** configurando la conexión con variables de entorno hacia una base vacía de pruebas (guía de instalación, sección 6f). No edite el `.env` versionado.
+- **Hash de firma (`App\Support\HashFirma`):** el hash de integridad se calcula sobre una forma canónica (claves ordenadas), porque MySQL reordena las claves de las columnas JSON. Los registros firmados antes siguen verificando.
+- **Matriz requisito → prueba:** `documentation/17-matriz-pruebas.md`.
+- **Carga indicativa:** `php scripts/carga-indicativa.php`. Solo corre fuera de producción y con una base cuyo nombre termine en `_carga`, porque la borra y la recrea con datos ficticios. Sus tiempos no representan la capacidad de un servidor.
 
 ### 📥 Cargas masivas por Excel
 

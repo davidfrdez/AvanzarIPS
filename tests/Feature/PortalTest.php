@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Exceptions\ReglaNegocioException;
 use App\Mail\InvitacionPortal;
 use App\Models\AuditoriaCambio;
 use App\Models\CitaConsulta;
@@ -27,6 +28,7 @@ use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -83,7 +85,7 @@ class PortalTest extends TestCase
 
     private function usuario(string $rol, ?Sede $sede = null): User
     {
-        $u = (new User())->forceFill([
+        $u = (new User)->forceFill([
             'nombre' => "Usuario ficticio {$rol}", 'correo' => strtolower($rol).'.'.uniqid().'@example.invalid',
             'password' => self::CLAVE, 'rol_id' => Rol::where('nombre', $rol)->value('id'), 'esta_activo' => true,
         ]);
@@ -117,7 +119,7 @@ class PortalTest extends TestCase
         return (string) $codigo;
     }
 
-    private function activar(string $correo, string $codigo): \Illuminate\Testing\TestResponse
+    private function activar(string $correo, string $codigo): TestResponse
     {
         auth()->forgetGuards();
 
@@ -259,7 +261,7 @@ class PortalTest extends TestCase
         $this->assertSame(0, $u->tokens()->count());
         // Revocado no cambia; tampoco se borra.
         $this->actingAs($this->admision)->postJson("/api/portal-accesos/{$acceso->id}/revocar", ['motivo' => 'Otra vez ficticio'])->assertStatus(422);
-        $this->expectException(\App\Exceptions\ReglaNegocioException::class);
+        $this->expectException(ReglaNegocioException::class);
         $acceso->refresh()->delete();
     }
 
@@ -323,6 +325,36 @@ class PortalTest extends TestCase
         $this->actingAs($this->usuario('Facturacion'))->getJson("/api/pqrs/{$id}")->assertForbidden();
         // Otro usuario del portal no la ve.
         $this->actingAs($this->admision)->getJson("/api/portal/pqrs/{$id}")->assertForbidden();
+    }
+
+    /** Etapa 6 (matriz de pruebas): la PQRS de un usuario del portal no la ve otro usuario del portal. */
+    public function test_otro_usuario_del_portal_no_ve_ni_radica_por_pacientes_ajenos(): void
+    {
+        $this->activar('responsable.ficticio@example.invalid', $this->invitar($this->menor, $this->responsable))->assertOk();
+        $responsable = $this->usuarioPortal('responsable.ficticio@example.invalid');
+        $id = $this->actingAs($responsable)->postJson("/api/portal/pacientes/{$this->menor->id}/pqrs", [
+            'tipo' => 'peticion', 'asunto' => 'Asunto ficticio', 'descripcion' => 'Descripcion ficticia de la peticion',
+        ])->assertCreated()->json('data.id');
+
+        $this->activar('adulto.ficticio@example.invalid', $this->invitar($this->adulto))->assertOk();
+        $adulto = $this->usuarioPortal('adulto.ficticio@example.invalid');
+
+        $this->actingAs($adulto)->getJson("/api/portal/pqrs/{$id}")->assertNotFound();
+        $this->actingAs($adulto)->getJson("/api/portal/pacientes/{$this->menor->id}/citas")->assertNotFound();
+        $this->actingAs($adulto)->postJson("/api/portal/pacientes/{$this->menor->id}/pqrs", [
+            'tipo' => 'queja', 'asunto' => 'Asunto ficticio', 'descripcion' => 'Descripcion ficticia de la queja',
+        ])->assertNotFound();
+        $this->assertSame(1, Pqrs::count());
+    }
+
+    /** Etapa 6 (matriz de pruebas): la activacion publica limita los intentos (throttle 5 por minuto). */
+    public function test_la_activacion_limita_los_intentos(): void
+    {
+        $this->invitar($this->menor, $this->responsable);
+        for ($i = 0; $i < 5; $i++) {
+            $this->activar('responsable.ficticio@example.invalid', 'MALCODIG')->assertStatus(422);
+        }
+        $this->activar('responsable.ficticio@example.invalid', 'MALCODIG')->assertStatus(429);
     }
 
     public function test_dias_habiles_saltan_fines_de_semana(): void
