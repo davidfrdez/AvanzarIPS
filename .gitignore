@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Obsidian: estado personal de las ventanas del cerebro
+/cerebro/.obsidian/workspace*.json
